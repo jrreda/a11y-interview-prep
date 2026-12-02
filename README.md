@@ -1,12 +1,14 @@
 # Web accessibility, interview-ready
 
+**Take the course: <https://jrreda.github.io/a11y-interview-prep/>**
+
 A 14-lesson course on web accessibility (a11y) for front-end developers preparing for interviews. Each lesson takes about 25 minutes and ends with a 30-second answer you can say out loud in an interview.
 
 Everything is plain HTML, CSS and JavaScript: no build step, no dependencies.
 
 ## Start
 
-Take the course online at **<https://jrreda.github.io/a11y-interview-prep/>**, or open `index.html` in a browser. Everything works opened straight from disk.
+Open the [live course](https://jrreda.github.io/a11y-interview-prep/), or open `index.html` from a clone. Everything also works opened straight from disk.
 
 To serve it locally instead:
 
@@ -20,12 +22,12 @@ Then go to <http://localhost:8765>.
 
 | Unit | Lessons |
 |---|---|
-| 1 · Foundations | 1 [Why a `<div>` isn't a button](lessons/0001-why-a-div-isnt-a-button.html) · 2 [Every control needs a name](lessons/0002-every-control-needs-a-name.html) · 3 [Where is focus?](lessons/0003-keyboard-focus.html) · 4 [Page structure](lessons/0004-headings-landmarks.html) |
-| 2 · Testing like a user | 5 [Testing with VoiceOver](lessons/0005-voiceover-testing.html) |
-| 3 · Content and forms | 6 [Images and alt text](lessons/0006-alt-text.html) · 7 [Forms that explain themselves](lessons/0007-forms-errors.html) |
-| 4 · Interactive widgets | 8 [ARIA states: disclosure and toggle buttons](lessons/0008-aria-states-disclosure.html) · 9 [Modal dialogs](lessons/0009-modal-dialogs.html) · 10 [Tabs and roving tabindex](lessons/0010-tabs-roving-tabindex.html) · 11 [Announcing changes](lessons/0011-live-regions.html) |
-| 5 · Visual design and process | 12 [Contrast, zoom and touch](lessons/0012-color-contrast-visual.html) · 13 [How do you test for accessibility?](lessons/0013-testing-workflow.html) |
-| 6 · Interview day | 14 [Capstone: mock interview](lessons/0014-mock-interview.html) |
+| 1 · Foundations | 1 [Why a `<div>` isn't a button](https://jrreda.github.io/a11y-interview-prep/lessons/0001-why-a-div-isnt-a-button.html) · 2 [Every control needs a name](https://jrreda.github.io/a11y-interview-prep/lessons/0002-every-control-needs-a-name.html) · 3 [Where is focus?](https://jrreda.github.io/a11y-interview-prep/lessons/0003-keyboard-focus.html) · 4 [Page structure](https://jrreda.github.io/a11y-interview-prep/lessons/0004-headings-landmarks.html) |
+| 2 · Testing like a user | 5 [Testing with VoiceOver](https://jrreda.github.io/a11y-interview-prep/lessons/0005-voiceover-testing.html) |
+| 3 · Content and forms | 6 [Images and alt text](https://jrreda.github.io/a11y-interview-prep/lessons/0006-alt-text.html) · 7 [Forms that explain themselves](https://jrreda.github.io/a11y-interview-prep/lessons/0007-forms-errors.html) |
+| 4 · Interactive widgets | 8 [ARIA states: disclosure and toggle buttons](https://jrreda.github.io/a11y-interview-prep/lessons/0008-aria-states-disclosure.html) · 9 [Modal dialogs](https://jrreda.github.io/a11y-interview-prep/lessons/0009-modal-dialogs.html) · 10 [Tabs and roving tabindex](https://jrreda.github.io/a11y-interview-prep/lessons/0010-tabs-roving-tabindex.html) · 11 [Announcing changes](https://jrreda.github.io/a11y-interview-prep/lessons/0011-live-regions.html) |
+| 5 · Visual design and process | 12 [Contrast, zoom and touch](https://jrreda.github.io/a11y-interview-prep/lessons/0012-color-contrast-visual.html) · 13 [How do you test for accessibility?](https://jrreda.github.io/a11y-interview-prep/lessons/0013-testing-workflow.html) |
+| 6 · Interview day | 14 [Capstone: mock interview](https://jrreda.github.io/a11y-interview-prep/lessons/0014-mock-interview.html) |
 
 Every lesson has the same shape:
 
@@ -42,15 +44,20 @@ Do one lesson a day rather than several in a row: the warm-ups only build long-t
 
 Short, printable summaries in `reference/`. Two are worth rereading weekly:
 
-- [Interview answers](reference/interview-answers.html): one 30-second answer per lesson.
-- [WCAG map](reference/wcag-map.html): every WCAG 2.2 success criterion the course covers, by number, level and lesson.
+- [Interview answers](https://jrreda.github.io/a11y-interview-prep/reference/interview-answers.html): one 30-second answer per lesson.
+- [WCAG map](https://jrreda.github.io/a11y-interview-prep/reference/wcag-map.html): every WCAG 2.2 success criterion the course covers, by number, level and lesson.
 
 The rest are per-topic cheat sheets: buttons, names, keyboard focus, page structure, VoiceOver commands, alt text, forms, rules of ARIA, dialogs, tabs, live regions, visual design and testing.
+
+## Publishing
+
+The `main` branch is published as is by GitHub Pages (Settings → Pages → Deploy from a branch → `main`, `/ (root)`). The empty `.nojekyll` file tells Pages to serve the files untouched. A push to `main` is live a minute or two later.
 
 ## Layout
 
 ```
 index.html            course home
+.nojekyll             serve files as is on GitHub Pages
 lessons/              one self-contained HTML file per lesson
 reference/            cheat sheets
 assets/
