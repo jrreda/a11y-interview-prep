@@ -6,7 +6,7 @@ Everything is plain HTML, CSS and JavaScript: no build step, no dependencies.
 
 ## Start
 
-Open `index.html` in a browser. Everything works opened straight from disk.
+Take the course online at **<https://jrreda.github.io/a11y-interview-prep/>**, or open `index.html` in a browser. Everything works opened straight from disk.
 
 To serve it locally instead:
 
