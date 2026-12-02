@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visual cheat sheet · Web a11y reference</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body class="reference">
+<header class="page-header">
+  <nav class="course-nav" aria-label="Course">
+    <a href="../index.html">Course home</a>
+    <a href="interview-answers.html">Interview answers</a>
+    <a href="../lessons/0012-color-contrast-visual.html">Lesson 12</a>
+  </nav>
+  <p class="kicker">Reference</p>
+  <h1>Visual cheat sheet</h1>
+  <p class="subtitle">Contrast, colour, zoom, targets and motion. From <a href="../lessons/0012-color-contrast-visual.html">Lesson 12</a>.</p>
+</header>
+<main>
+<div class="columns">
+
+<section>
+<h2>Contrast thresholds</h2>
+<table>
+<thead><tr><th scope="col">What</th><th scope="col">Ratio</th><th scope="col">SC</th></tr></thead>
+<tbody>
+<tr><td>Normal text</td><td>4.5:1</td><td><a href="https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html">1.4.3</a> AA</td></tr>
+<tr><td>Large text: 24px, or ≈18.67px bold</td><td>3:1</td><td>1.4.3 AA</td></tr>
+<tr><td>Control boundaries, focus rings, meaningful icons, chart lines</td><td>3:1</td><td><a href="https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html">1.4.11</a> AA</td></tr>
+<tr><td>Normal text, enhanced</td><td>7:1</td><td>1.4.6 AAA</td></tr>
+</tbody>
+</table>
+<p>Exempt: logos, decorative or incidental text, disabled controls. Never round: 4.499:1 fails.</p>
+</section>
+
+<section>
+<h2>The formula</h2>
+<p>Per channel: <code>c = v/255</code>; <code>c ≤ 0.04045 ? c/12.92 : ((c+0.055)/1.055)^2.4</code></p>
+<p><code>L = 0.2126 R + 0.7152 G + 0.0722 B</code></p>
+<p><code>ratio = (L_light + 0.05) / (L_dark + 0.05)</code></p>
+<p>From the WCAG 2.2 definition of <a href="https://www.w3.org/WAI/WCAG22/Understanding/relative-luminance.html">relative luminance</a>. Older copies say 0.03928; the result is the same in practice.</p>
+</section>
+
+<section>
+<h2>Greys on white to remember</h2>
+<table>
+<thead><tr><th scope="col">Colour</th><th scope="col">Ratio</th><th scope="col">Normal text</th></tr></thead>
+<tbody>
+<tr><td><code>#aaa</code></td><td>2.32:1</td><td class="no">Fails</td></tr>
+<tr><td><code>#999</code></td><td>2.85:1</td><td class="no">Fails</td></tr>
+<tr><td><code>#949494</code></td><td>3.03:1</td><td>Large / UI only</td></tr>
+<tr><td><code>#777</code></td><td>4.48:1</td><td class="no">Fails</td></tr>
+<tr><td><code>#767676</code></td><td>4.54:1</td><td class="yes">Passes</td></tr>
+<tr><td><code>#595959</code></td><td>7.00:1</td><td class="yes">AAA</td></tr>
+</tbody>
+</table>
+</section>
+
+<section>
+<h2>Colour alone (1.4.1, A)</h2>
+<ul>
+<li>Links in text: underline, or 3:1 vs surrounding text <em>plus</em> a non-colour cue on hover/focus (<a href="https://www.w3.org/WAI/WCAG22/Techniques/general/G183">G183</a>).</li>
+<li>Errors: icon + text message, not just a red border.</li>
+<li>Charts: labels or patterns, not only coloured series.</li>
+</ul>
+<p><a href="https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html">Understanding 1.4.1</a></p>
+</section>
+
+<section>
+<h2>Zoom and spacing (all AA)</h2>
+<p><a href="https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html"><strong>1.4.4 Resize Text</strong></a>: works at 200%.</p>
+<p><a href="https://www.w3.org/WAI/WCAG22/Understanding/reflow.html"><strong>1.4.10 Reflow</strong></a>: no sideways scroll at 320 CSS px wide. Test: 1280px window at 400%.</p>
+<p><a href="https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html"><strong>1.4.12 Text Spacing</strong></a>: survives line-height 1.5, paragraph spacing 2×, letter spacing 0.12em, word spacing 0.16em.</p>
+<p>Habits: <code>rem</code>, <code>flex-wrap</code>/grid, <code>min-height</code> not <code>height</code>, no <code>overflow: hidden</code> on text.</p>
+</section>
+
+<section>
+<h2>Targets (2.5.8, AA, new in 2.2)</h2>
+<p>At least 24×24 CSS px, <em>or</em> a 24px circle centred on the target touches no other target. Inline links in text are exempt. Padding counts. (<a href="https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html">Understanding 2.5.8</a>)</p>
+</section>
+
+<section>
+<h2>Motion</h2>
+<pre><code>@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}</code></pre>
+<p>Technique <a href="https://www.w3.org/WAI/WCAG22/Techniques/css/C39">C39</a> for <a href="https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html">2.3.3 Animation from Interactions</a> (AAA). In JS: <code>matchMedia('(prefers-reduced-motion: reduce)').matches</code>.</p>
+</section>
+
+<section>
+<h2>Five-minute design review</h2>
+<ol>
+<li>Text contrast 4.5 / 3</li>
+<li>Borders, icons, focus ring 3:1</li>
+<li>Nothing by colour alone</li>
+<li>200% zoom, 320px reflow, text spacing</li>
+<li>Targets ≥ 24px; reduced-motion variant</li>
+</ol>
+</section>
+
+</div>
+</main>
+</body>
+</html>

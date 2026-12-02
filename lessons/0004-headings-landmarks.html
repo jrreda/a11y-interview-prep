@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 4 · Page structure · Web a11y</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+
+<a class="visually-hidden" href="#main">Skip to lesson</a>
+
+<header class="page-header">
+  <nav class="course-nav" aria-label="Course">
+    <a href="../index.html">Course home</a>
+    <a href="../reference/interview-answers.html">Interview answers</a>
+    <a href="../reference/page-structure.html">Page structure cheat sheet</a>
+  </nav>
+  <p class="kicker">Lesson 4 · about 25 minutes</p>
+  <h1>Page structure</h1>
+  <p class="subtitle">Headings, landmarks, the page title and its language: the map screen reader users navigate by.</p>
+</header>
+
+<main id="main">
+
+  <div class="goal">
+    <p><strong>Your win today:</strong> turn a page of <code>&lt;div&gt;</code>s into a structure a screen reader user can skim in seconds, and explain how they actually move around a page.</p>
+  </div>
+
+  <h2>0 · Warm-up from Lessons 1–3</h2>
+  <p>From memory, mixed on purpose.</p>
+
+  <form class="quiz" data-quiz>
+    <fieldset>
+      <legend>W1. Which tabindex value should you never use?</legend>
+      <label><input type="radio" name="w1" value="a"> tabindex="0"</label>
+      <label><input type="radio" name="w1" value="b" data-correct> tabindex="3"</label>
+      <label><input type="radio" name="w1" value="c"> tabindex="-1"</label>
+      <p class="explain">Positive values jump ahead of everything else on the page (Lesson 3). 0 joins the Tab order; -1 is for focusing by script.</p>
+    </fieldset>
+    <fieldset>
+      <legend>W2. A button shows “Buy now” but has <code>aria-label="Purchase"</code>. What fails?</legend>
+      <label><input type="radio" name="w2" value="a"> Focus Visible: the button shows no focus ring.</label>
+      <label><input type="radio" name="w2" value="b"> Bypass Blocks: the page has no skip link.</label>
+      <label><input type="radio" name="w2" value="c" data-correct> Label in Name: its name lacks visible text.</label>
+      <p class="explain">2.5.3 Label in Name (Lesson 2). A voice user says “Click Buy now” and nothing happens.</p>
+    </fieldset>
+    <fieldset>
+      <legend>W3. What does the first rule of ARIA say?</legend>
+      <label><input type="radio" name="w3" value="a" data-correct> Use native HTML elements when one already fits.</label>
+      <label><input type="radio" name="w3" value="b"> Add ARIA roles to every interactive element built.</label>
+      <label><input type="radio" name="w3" value="c"> Prefer aria-label over visible text on all controls.</label>
+      <p class="explain">Lesson 1. It applies to structure too: today you'll use <code>&lt;nav&gt;</code> and <code>&lt;h2&gt;</code> instead of <code>role="navigation"</code> and <code>role="heading"</code>.</p>
+    </fieldset>
+    <p class="score" aria-live="polite"></p>
+  </form>
+
+  <h2>1 · Nobody reads a page top to bottom</h2>
+
+  <p>Sighted users skim: they glance at big text and blocks. Screen reader users skim too, by jumping. In WebAIM's 2024 survey of 1,539 screen reader users, <strong>about 72%</strong> said that on a long page, they first navigate by <strong>headings</strong>; far fewer use Find or read straight through.<span class="sidenote-ref"></span><span class="sidenote">WebAIM, <a href="https://webaim.org/projects/screenreadersurvey10/">Screen Reader User Survey #10</a> (Dec 2023–Jan 2024): 71.6% use headings on long pages.</span> Screen readers list headings, landmarks, links and form controls, and let users jump between them. You'll drive that list (VoiceOver's <em>rotor</em>) in <a href="0005-voiceover-testing.html">Lesson 5</a>.</p>
+
+  <p>So the structure isn't decoration: it's the table of contents. If it lives only in CSS (big bold text in a <code>&lt;div&gt;</code>), it doesn't exist in the accessibility tree.</p>
+
+  <h2>2 · Headings</h2>
+
+  <ul>
+    <li><strong>Use real heading elements.</strong> Visual structure must be in the markup: <a href="https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html">1.3.1 Info and Relationships</a> (Level A). A <code>&lt;b&gt;</code> or a styled <code>&lt;div&gt;</code> isn't a heading.</li>
+    <li><strong>Make them describe the section:</strong> <a href="https://www.w3.org/WAI/WCAG22/Understanding/headings-and-labels.html">2.4.6 Headings and Labels</a> (Level AA).</li>
+    <li><strong>Pick the level by structure, not font size.</strong> Don't skip levels going down (<code>h2</code> straight to <code>h4</code>); jumping back up when a section ends is fine.<span class="sidenote-ref"></span><span class="sidenote">W3C WAI tutorial, <a href="https://www.w3.org/WAI/tutorials/page-structure/headings/">Headings</a>: skipping ranks can be confusing and should be avoided where possible; skipping is OK when closing subsections.</span> Want a small <code>h2</code>? Style it with CSS.</li>
+    <li><strong>Start the main content with an <code>h1</code></strong> naming the page. WCAG doesn't require exactly one, but one <code>h1</code> for the page topic is the common, predictable pattern the W3C tutorial uses.</li>
+  </ul>
+
+  <h2>3 · Landmarks</h2>
+
+  <p>Landmarks are the big regions of a page. The HTML elements create them for you, so this is the first rule of ARIA again: no <code>role</code> needed.<span class="sidenote-ref"></span><span class="sidenote">Mappings from the W3C APG, <a href="https://www.w3.org/WAI/ARIA/apg/practices/landmark-regions/">Landmark Regions</a>.</span></p>
+
+  <table>
+    <caption>HTML element → landmark role</caption>
+    <thead><tr><th scope="col">Element</th><th scope="col">Landmark</th><th scope="col">Note</th></tr></thead>
+    <tbody>
+      <tr><td><code>&lt;header&gt;</code></td><td>banner</td><td>Only at page level, not inside <code>&lt;article&gt;</code>/<code>&lt;section&gt;</code></td></tr>
+      <tr><td><code>&lt;nav&gt;</code></td><td>navigation</td><td>Label each one if there are several</td></tr>
+      <tr><td><code>&lt;main&gt;</code></td><td>main</td><td>One per page</td></tr>
+      <tr><td><code>&lt;aside&gt;</code></td><td>complementary</td><td>Related but separate content</td></tr>
+      <tr><td><code>&lt;footer&gt;</code></td><td>contentinfo</td><td>Only at page level, like header</td></tr>
+      <tr><td><code>&lt;section aria-label="…"&gt;</code></td><td>region</td><td>Only when it has an accessible name</td></tr>
+    </tbody>
+  </table>
+
+  <p>When the same landmark appears more than once, give each a unique label, and leave the role out of it: <code>&lt;nav aria-label="Footer"&gt;</code> is announced as “Footer navigation”; <code>aria-label="Footer navigation"</code> would say “navigation” twice.<span class="sidenote-ref"></span><span class="sidenote">Both rules are in the APG <a href="https://www.w3.org/WAI/ARIA/apg/practices/landmark-regions/">Landmark Regions</a> guidance. Same idea as Lesson 2: names never repeat the role.</span></p>
+
+  <h2>4 · Title and language</h2>
+
+  <ul>
+    <li><strong><code>&lt;title&gt;</code></strong>: the first thing a screen reader announces when a page loads, and how people find the right tab. Each page needs a descriptive one: <a href="https://www.w3.org/WAI/WCAG22/Understanding/page-titled.html">2.4.2 Page Titled</a> (Level A). In a React SPA, that means updating <code>document.title</code> on every route change (more in <a href="0011-live-regions.html">Lesson 11</a>).</li>
+    <li><strong><code>&lt;html lang="en"&gt;</code></strong>: tells screen readers which voice and pronunciation rules to use: <a href="https://www.w3.org/WAI/WCAG22/Understanding/language-of-page.html">3.1.1 Language of Page</a> (Level A). Missing document language was on 15.8% of the million home pages in the <a href="https://webaim.org/projects/million/2025">WebAIM Million 2025</a>.</li>
+    <li><strong>Language of parts</strong>: a passage in another language gets its own <code>lang</code>: <a href="https://www.w3.org/WAI/WCAG22/Understanding/language-of-parts.html">3.1.2 Language of Parts</a> (Level AA). With your Arabic storefront work: <code>&lt;p lang="ar" dir="rtl"&gt;…&lt;/p&gt;</code>, or <code>lang="ar"</code> on the <code>&lt;html&gt;</code> of the Arabic pages.</li>
+  </ul>
+
+  <h2>5 · Fix it yourself</h2>
+
+  <p>A recipe page built from <code>&lt;div&gt;</code>s. Give it landmarks (header, two navs, main, footer) and a heading outline with no skipped levels. The two navs need labels that tell them apart. The preview sits inside this lesson's own page, so the checks read your markup directly rather than the page's full tree.</p>
+
+  <div class="wide exercise" id="ex-structure"></div>
+
+  <h2>6 · Say it out loud</h2>
+
+  <p><strong>Without scrolling up</strong>, answer in about 30 seconds. Then compare.</p>
+
+  <label class="attempt-label" for="attempt">“How does a screen reader user find their way around a page, and what do you do as a developer to support that?”</label>
+  <textarea class="attempt" id="attempt" placeholder="Your answer…"></textarea>
+
+  <details class="reveal">
+    <summary>Show a model answer</summary>
+    <p>“Mostly they don't read top to bottom, they jump. In WebAIM's screen reader survey, about 72% navigate long pages by <strong>headings</strong> first, and they also jump by <strong>landmarks</strong>, links and form controls from a list the screen reader builds. So I make the structure real in the markup: heading elements in a logical outline, one <code>h1</code> for the page and no skipped levels, with text that describes each section (<strong>1.3.1</strong>, <strong>2.4.6</strong>). Landmarks come from semantic elements, <code>header</code>, <code>nav</code>, <code>main</code>, <code>footer</code>, with a unique label when a landmark repeats. And every page gets a descriptive <strong>title</strong> (2.4.2), updated on route changes in a SPA, plus a <strong><code>lang</code></strong> attribute (3.1.1) so the screen reader uses the right voice.”</p>
+    <p>Check yourself: did you cover <em>jumping, not reading</em>, <em>headings</em>, <em>landmarks from semantic HTML</em>, <em>title</em>, and <em>lang</em>? Three of five is a pass.</p>
+  </details>
+
+  <h2>7 · Quick retrieval quiz</h2>
+
+  <form class="quiz" data-quiz>
+    <fieldset>
+      <legend>1. A designer wants a small heading, so you use <code>&lt;h5&gt;</code> right under an <code>&lt;h2&gt;</code>. What's the problem?</legend>
+      <label><input type="radio" name="q1" value="a"> None; heading levels only control the visual text size.</label>
+      <label><input type="radio" name="q1" value="b"> Screen readers skip any heading below level three entirely.</label>
+      <label><input type="radio" name="q1" value="c" data-correct> It skips levels, implying missing sections to AT users.</label>
+      <p class="explain">Pick the level from the structure (<code>h3</code> here) and set the size in CSS.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>2. A page has two <code>&lt;nav&gt;</code> elements. What do they need?</legend>
+      <label><input type="radio" name="q2" value="a" data-correct> A unique label each, such as Main and Footer.</label>
+      <label><input type="radio" name="q2" value="b"> An explicit navigation role added to each of them.</label>
+      <label><input type="radio" name="q2" value="c"> Nothing, because screen readers merge them into one list.</label>
+      <p class="explain">Repeated landmarks need distinct labels so users can tell them apart in the landmarks list. <code>&lt;nav&gt;</code> already has the role.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>3. Which element maps to the <em>contentinfo</em> landmark?</legend>
+      <label><input type="radio" name="q3" value="a"> &lt;aside&gt; at page level</label>
+      <label><input type="radio" name="q3" value="b" data-correct> &lt;footer&gt; at page level</label>
+      <label><input type="radio" name="q3" value="c"> &lt;section&gt; with no name</label>
+      <p class="explain">Page-level footer → contentinfo, page-level header → banner. An unnamed section isn't a landmark at all.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>4. What does <code>&lt;html lang="en"&gt;</code> help most directly?</legend>
+      <label><input type="radio" name="q4" value="a"> Search engines rank the page higher in English results.</label>
+      <label><input type="radio" name="q4" value="b" data-correct> Screen readers pick the right voice and pronunciation rules.</label>
+      <label><input type="radio" name="q4" value="c"> Browsers automatically translate the page for every single visitor.</label>
+      <p class="explain">3.1.1 Language of Page, Level A. Without it, an English page may be read with another language's pronunciation.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>5. Your SPA keeps the title “App” on every route. What's the fix?</legend>
+      <label><input type="radio" name="q5" value="a"> Put an aria-label with the app name on body.</label>
+      <label><input type="radio" name="q5" value="b"> Remove the title element, so screen readers skip it.</label>
+      <label><input type="radio" name="q5" value="c" data-correct> Set a unique, descriptive document.title on each route change.</label>
+      <p class="explain">2.4.2 Page Titled. Titles like “Lemon pasta · Recipe Box” tell users where they landed.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>6. Which of these is a heading in the accessibility tree?</legend>
+      <label><input type="radio" name="q6" value="a" data-correct> &lt;h2&gt;Method&lt;/h2&gt;</label>
+      <label><input type="radio" name="q6" value="b"> &lt;b class="h2"&gt;Method&lt;/b&gt;</label>
+      <label><input type="radio" name="q6" value="c"> &lt;div class="title"&gt;Method&lt;/div&gt;</label>
+      <p class="explain">Class names and bold text change the look, not the role. Only the real element (or <code>role="heading"</code> with <code>aria-level</code>, which the first rule of ARIA says to avoid) is a heading.</p>
+    </fieldset>
+
+    <p class="score" aria-live="polite"></p>
+  </form>
+
+  <div class="primary-source">
+    <p class="label">Read next (10–15 minutes)</p>
+    <p><a href="https://www.w3.org/WAI/tutorials/page-structure/"><strong>W3C WAI Tutorials: Page Structure</strong></a></p>
+    <p>Short pages on regions, headings and content structure, with code. Read “Page Regions” and “Headings”. For landmark details, the APG's <a href="https://www.w3.org/WAI/ARIA/apg/practices/landmark-regions/">Landmark Regions</a> is the reference.</p>
+  </div>
+
+  <div class="ask-me">
+    <p><strong>Stuck or curious?</strong> Ask me in the chat. For example: “Should a card title be an h3?”, “Do I need role="main" anymore?”, or “How do headings work inside a component library?”</p>
+  </div>
+
+  <p>The compressed version lives in the <a href="../reference/page-structure.html">Page structure cheat sheet</a>, and your answer is in <a href="../reference/interview-answers.html">Interview answers</a>.</p>
+
+</main>
+
+<footer class="page-footer">
+  <nav aria-label="Lessons">
+    <a href="0003-keyboard-focus.html">← Lesson 3: Where is focus?</a>
+    <a href="0005-voiceover-testing.html">Next: Lesson 5, Testing with VoiceOver →</a>
+  </nav>
+</footer>
+
+<script src="../assets/quiz.js"></script>
+<script src="../assets/exercise.js"></script>
+<script>
+  const headingText = h => h.textContent.trim();
+
+  A11yExercise.mount(document.getElementById("ex-structure"), {
+    starter: `
+<div class="site-header">
+  <div class="logo">Recipe Box</div>
+  <div class="menu"><a href="#home">Home</a> <a href="#recipes">Recipes</a></div>
+</div>
+<div class="content">
+  <div class="title" style="font-size:1.6rem">Lemon pasta</div>
+  <h4>Ingredients</h4>
+  <ul><li>Pasta</li><li>Lemon</li></ul>
+  <b>Method</b>
+  <p>Boil, toss, eat.</p>
+</div>
+<div class="site-footer">
+  <div class="menu"><a href="#privacy">Privacy</a> <a href="#contact">Contact</a></div>
+</div>`,
+    solution: `
+<header>
+  <p class="logo">Recipe Box</p>
+  <nav aria-label="Main"><a href="#home">Home</a> <a href="#recipes">Recipes</a></nav>
+</header>
+<main>
+  <h1>Lemon pasta</h1>
+  <h2>Ingredients</h2>
+  <ul><li>Pasta</li><li>Lemon</li></ul>
+  <h2>Method</h2>
+  <p>Boil, toss, eat.</p>
+</main>
+<footer>
+  <nav aria-label="Legal"><a href="#privacy">Privacy</a> <a href="#contact">Contact</a></nav>
+</footer>`,
+    checks: [
+      (root) => {
+        const h1s = root.querySelectorAll("h1");
+        if (h1s.length === 1) return { pass: true, label: `One h1: “${headingText(h1s[0])}”` };
+        return { pass: false, label: `${h1s.length} h1 elements (expected 1)`, why: "The page topic, “Lemon pasta”, should be the h1. A styled div isn't a heading (1.3.1)." };
+      },
+      (root) => {
+        const hs = Array.from(root.querySelectorAll("h1, h2, h3, h4, h5, h6"));
+        let prev = 0;
+        for (const h of hs) {
+          const lvl = +h.tagName[1];
+          if (lvl > prev + 1) return { pass: false, label: `Skipped level: h${lvl} “${headingText(h)}” comes after ${prev ? "h" + prev : "no heading"}`,
+            why: "Going down, move one level at a time. Choose the level by structure and size it with CSS." };
+          prev = lvl;
+        }
+        return hs.length ? { pass: true, label: "Heading levels never skip going down" } : { pass: false, label: "No headings at all" };
+      },
+      (root) => {
+        const method = Array.from(root.querySelectorAll("h1, h2, h3, h4, h5, h6")).find(h => /method/i.test(h.textContent));
+        return method
+          ? { pass: true, label: `“Method” is a real heading (h${method.tagName[1]})` }
+          : { pass: false, label: "“Method” looks like a heading but isn't one", why: "Bold text has no heading role, so it's missing from the headings list screen reader users jump through (1.3.1)." };
+      },
+      (root) => {
+        const need = { header: "header (banner)", nav: "nav (navigation)", main: "main", footer: "footer (contentinfo)" };
+        const missing = Object.keys(need).filter(t => !root.querySelector(t));
+        const mains = root.querySelectorAll("main").length;
+        if (missing.length) return { pass: false, label: "Missing landmarks: " + missing.map(t => need[t]).join(", "), why: "Use the semantic elements; they create landmarks with no ARIA needed." };
+        if (mains !== 1) return { pass: false, label: `${mains} main elements (expected 1)` };
+        return { pass: true, label: "Landmarks present: header, nav, main, footer" };
+      },
+      (root, A) => {
+        const navs = Array.from(root.querySelectorAll("nav"));
+        if (navs.length < 2) return { pass: false, label: `${navs.length} nav element${navs.length === 1 ? "" : "s"} (expected 2: site menu and footer links)` };
+        const names = navs.map(n => A.accessibleName(n));
+        if (names.some(n => !n)) return { pass: false, label: "A nav has no label", why: "With two navigation landmarks, label each one, e.g. aria-label=\"Main\" and aria-label=\"Legal\"." };
+        if (new Set(names.map(n => n.toLowerCase())).size !== names.length) return { pass: false, label: `Both navs are labelled “${names[0]}”`, why: "Labels must tell them apart." };
+        const redundant = names.find(n => /\bnav(igation)?\b/i.test(n));
+        return { pass: true, warn: !!redundant, label: `Navs labelled ${names.map(n => "“" + n + "”").join(" and ")}`,
+          why: redundant ? `“${redundant}” repeats the role; it'll be announced as “${redundant} navigation”.` : "" };
+      }
+    ]
+  });
+</script>
+</body>
+</html>

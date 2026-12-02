@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 8 · ARIA states: disclosure and toggle buttons · Web a11y</title>
+<link rel="stylesheet" href="../assets/course.css">
+<style>
+  /* Lesson-only: the FAQ item inside the exercise preview */
+  #ex-disclosure .preview h3 { margin: 0 0 0.4rem; font: inherit; text-transform: none; letter-spacing: 0; color: inherit; }
+  #ex-disclosure .preview .faq-q { display: inline-block; font: 600 0.9rem var(--sans); padding: 0.55rem 1.1rem; background: #2a6b3c; color: #fff; border-radius: 4px; cursor: pointer; }
+  #ex-disclosure .preview [aria-expanded]::after { content: " ▾"; }
+  #ex-disclosure .preview [aria-expanded="true"]::after { content: " ▴"; }
+  #ex-disclosure .preview .faq-a { padding: 0.4rem 0 0; font-size: 0.9rem; }
+</style>
+</head>
+<body>
+
+<a class="visually-hidden" href="#main">Skip to lesson</a>
+
+<header class="page-header">
+  <nav class="course-nav" aria-label="Course">
+    <a href="../index.html">Course home</a>
+    <a href="../reference/interview-answers.html">Interview answers</a>
+    <a href="../reference/aria-rules.html">ARIA rules cheat sheet</a>
+  </nav>
+  <p class="kicker">Lesson 8 · about 25 minutes</p>
+  <h1>ARIA states: disclosure and toggle buttons</h1>
+  <p class="subtitle">When ARIA is the right tool, which states you'll actually use, and the most common widget in any interview: show/hide.</p>
+</header>
+
+<main id="main">
+
+  <div class="goal">
+    <p><strong>Your win today:</strong> answer “when should you use ARIA?” with the five rules behind it, and build a disclosure whose <strong>state</strong> stays in sync with what's on screen.</p>
+  </div>
+
+  <h2>0 · Warm-up from earlier lessons</h2>
+  <p>From memory. Mixed topics on purpose.</p>
+
+  <form class="quiz" data-quiz>
+    <fieldset>
+      <legend>W1. Which attribute connects an error message to its input?</legend>
+      <label><input type="radio" name="w1" value="a" data-correct> aria-describedby</label>
+      <label><input type="radio" name="w1" value="b"> aria-labelledby</label>
+      <label><input type="radio" name="w1" value="c"> aria-live</label>
+      <p class="explain">Lesson 7: the error becomes the field's description; the accessible name stays the label. <code>aria-labelledby</code> would replace the name.</p>
+    </fieldset>
+    <fieldset>
+      <legend>W2. An image is the only content of a link. What should its alt describe?</legend>
+      <label><input type="radio" name="w2" value="a"> What the picture looks like</label>
+      <label><input type="radio" name="w2" value="b" data-correct> Where the link will go</label>
+      <label><input type="radio" name="w2" value="c"> The file name it uses</label>
+      <p class="explain">Lesson 6: a functional image describes the action or destination, because its alt becomes the link's accessible name.</p>
+    </fieldset>
+    <fieldset>
+      <legend>W3. What is the default VoiceOver modifier (the “VO” keys)?</legend>
+      <label><input type="radio" name="w3" value="a" data-correct> Control and Option</label>
+      <label><input type="radio" name="w3" value="b"> Command and Shift</label>
+      <label><input type="radio" name="w3" value="c"> Option and Shift</label>
+      <p class="explain">Lesson 5: VO = <kbd>Control</kbd>+<kbd>Option</kbd> (Caps Lock can also be set as the modifier).</p>
+    </fieldset>
+    <p class="score" aria-live="polite"></p>
+  </form>
+
+  <h2>1 · When ARIA is the right tool</h2>
+
+  <p>You know the first rule from Lesson 1. W3C's <em>Using ARIA</em> lists five, and together they answer the interview question “when should you use ARIA?”:<span class="sidenote-ref"></span><span class="sidenote">W3C, <a href="https://www.w3.org/TR/using-aria/">Using ARIA</a>, section 2, “Notes on ARIA use in HTML”. Wording here is paraphrased.</span></p>
+
+  <table>
+    <caption>The five rules of ARIA use</caption>
+    <thead><tr><th scope="col">#</th><th scope="col">Rule</th><th scope="col">In practice</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Use a native HTML element if one exists</td><td><code>&lt;button&gt;</code>, not <code>div role="button"</code></td></tr>
+      <tr><td>2</td><td>Don't change native semantics unless you really have to</td><td>No <code>&lt;h2 role="tab"&gt;</code>; wrap instead</td></tr>
+      <tr><td>3</td><td>All interactive ARIA controls must work with the keyboard</td><td>A role promises keys you must script (Lesson 1)</td></tr>
+      <tr><td>4</td><td>Don't use <code>role="presentation"</code> or <code>aria-hidden="true"</code> on a focusable element</td><td>Users would Tab onto “nothing”</td></tr>
+      <tr><td>5</td><td>All interactive elements must have an accessible name</td><td>Lesson 2</td></tr>
+    </tbody>
+  </table>
+
+  <p>So the honest answer is: <strong>use ARIA to say what HTML can't</strong>. The most common case isn't new roles, it's <strong>states</strong> on custom widgets: is this section open, is this toggle on, which link is the current page? Native HTML has no attribute for those on a plain <code>&lt;button&gt;</code>.</p>
+
+  <h2>2 · The three states you'll use most</h2>
+
+  <table>
+    <caption>Common ARIA states and where they go</caption>
+    <thead><tr><th scope="col">State</th><th scope="col">Means</th><th scope="col">Goes on</th></tr></thead>
+    <tbody>
+      <tr><td><code>aria-expanded</code></td><td>The thing this controls is shown (<code>true</code>) or hidden (<code>false</code>)</td><td>The <em>button</em> that shows/hides, never the panel</td></tr>
+      <tr><td><code>aria-pressed</code></td><td>A toggle button is on or off</td><td>The toggle button. Its text stays the same</td></tr>
+      <tr><td><code>aria-current="page"</code></td><td>This is the current item in a set</td><td>The nav link to the page you're on</td></tr>
+    </tbody>
+  </table>
+
+  <p><strong>The <code>aria-pressed</code> trap:</strong> a pressed “Mute” button is announced as something like “Mute, toggle button, pressed”. If you <em>also</em> change the text to “Unmute”, the user hears a contradiction. Pick one: a fixed label with <code>aria-pressed</code>, or a changing label with no <code>aria-pressed</code>.<span class="sidenote-ref"></span><span class="sidenote">MDN, <a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-pressed">aria-pressed</a>: don't change the label when the state changes. MDN, <a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-current">aria-current</a>.</span></p>
+
+  <h2>3 · Building a disclosure</h2>
+
+  <p>A disclosure is a button that shows and hides a section: FAQs, “Show more”, mobile nav. The APG pattern is short:<span class="sidenote-ref"></span><span class="sidenote">W3C APG, <a href="https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/">Disclosure (Show/Hide) Pattern</a>. <code>aria-controls</code> is optional in the pattern. The APG's <a href="https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-faq/">FAQ example</a> is the one to study.</span></p>
+  <ul>
+    <li>The control is a <code>&lt;button&gt;</code> (Enter and Space for free).</li>
+    <li>It has <code>aria-expanded="false"</code> when the content is hidden and <code>"true"</code> when shown.</li>
+    <li>Optionally, <code>aria-controls</code> holds the panel's id.</li>
+    <li>Style the arrow from the attribute (<code>[aria-expanded="true"]</code>), so the visual state can't drift from the announced one.</li>
+  </ul>
+
+<pre class="good-code"><code>&lt;h3&gt;
+  &lt;button type="button" aria-expanded="false" aria-controls="ship-a"&gt;
+    Do you ship to Egypt?
+  &lt;/button&gt;
+&lt;/h3&gt;
+&lt;div id="ship-a" hidden&gt;Yes, in 5–7 working days.&lt;/div&gt;
+
+&lt;script&gt;
+  button.addEventListener("click", () =&gt; {
+    const open = button.getAttribute("aria-expanded") === "true";
+    button.setAttribute("aria-expanded", String(!open));
+    panel.hidden = open;
+  });
+&lt;/script&gt;</code></pre>
+
+  <p>In React, the state lives in <code>useState</code> and both attributes read from it: <code>aria-expanded={open}</code> and <code>hidden={!open}</code>. One source of truth is exactly what prevents the classic bug.</p>
+
+  <h3>The first rule still applies: <code>&lt;details&gt;</code></h3>
+  <p>HTML has a native disclosure: <code>&lt;details&gt;</code> with a <code>&lt;summary&gt;</code>. No JavaScript, and the summary is exposed as a button with its open/closed state.<span class="sidenote-ref"></span><span class="sidenote">MDN, <a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Element/details">&lt;details&gt;</a>. Scott O'Hara found that removing the default marker can make some screen readers stop announcing the state reliably: <a href="https://www.scottohara.me/blog/2022/09/12/details-summary.html">details and summary are not [insert control here]</a>.</span> Reach for it first; build the ARIA version when you need something it can't do, such as a button inside a heading or an animated panel.</p>
+
+  <h2>4 · Fix it yourself</h2>
+
+  <p>This FAQ item opens on click, but only for mouse users, and it never tells a screen reader whether it's open. Make it a real disclosure. You can use the ARIA button pattern (write the toggle logic in the <code>onclick</code> attribute) <em>or</em> <code>&lt;details&gt;</code>; the checks accept both. They click your control for you to test the state.</p>
+
+  <div class="wide exercise" id="ex-disclosure"></div>
+
+  <h2>5 · Say it out loud</h2>
+
+  <p><strong>Without scrolling up</strong>, answer in about 30 seconds. Then compare.</p>
+
+  <label class="attempt-label" for="attempt">“When should you use ARIA? Give an example.”</label>
+  <textarea class="attempt" id="attempt" placeholder="Your answer…"></textarea>
+
+  <details class="reveal">
+    <summary>Show a model answer</summary>
+    <p>“As little as possible. The <strong>first rule of ARIA</strong> is to use native HTML when it exists, because ARIA only changes what's announced, not behaviour: no focus, no keyboard handling. I use ARIA to <strong>say what HTML can't</strong>, mostly <strong>states</strong> on custom widgets. Example: a show/hide FAQ. The trigger is a real <code>&lt;button&gt;</code> with <code>aria-expanded</code> set to false or true, updated in the same handler that hides the panel, ideally from one piece of state in React. I'd also consider <code>&lt;details&gt;</code>/<code>&lt;summary&gt;</code> first, since it's native. Other rules I keep in mind: never put <code>aria-hidden</code> on something focusable, anything with an ARIA role must work with the keyboard, and every control needs an accessible name.”</p>
+    <p>Check yourself: did you say <em>native first</em>, <em>ARIA changes announcement not behaviour</em>, <em>a concrete state like aria-expanded</em>, <em>keep it in sync</em>, and <em>one other rule</em>? Three of five is a pass.</p>
+  </details>
+
+  <h2>6 · Quick retrieval quiz</h2>
+
+  <form class="quiz" data-quiz>
+    <fieldset>
+      <legend>1. Which state belongs on a show/hide button?</legend>
+      <label><input type="radio" name="q1" value="a" data-correct> aria-expanded</label>
+      <label><input type="radio" name="q1" value="b"> aria-pressed</label>
+      <label><input type="radio" name="q1" value="c"> aria-selected</label>
+      <p class="explain"><code>aria-expanded</code> says whether the thing it controls is shown. <code>aria-pressed</code> is for on/off toggles; <code>aria-selected</code> is for tabs and options.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>2. Where does <code>aria-expanded</code> go in a disclosure?</legend>
+      <label><input type="radio" name="q2" value="a"> On the panel that appears and then disappears.</label>
+      <label><input type="radio" name="q2" value="b"> On the wrapper around both button and panel.</label>
+      <label><input type="radio" name="q2" value="c" data-correct> On the button that shows and hides it.</label>
+      <p class="explain">The state is announced when the user is on the control, so it belongs on the control.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>3. A “Mute” toggle uses <code>aria-pressed</code>. When it's pressed, its visible text should…</legend>
+      <label><input type="radio" name="q3" value="a"> Change from Mute to Unmute to show state.</label>
+      <label><input type="radio" name="q3" value="b" data-correct> Stay as Mute, because aria-pressed carries the state.</label>
+      <label><input type="radio" name="q3" value="c"> Become empty so only the state gets announced.</label>
+      <p class="explain">“Unmute, toggle button, pressed” contradicts itself. Fixed label plus state, or changing label without <code>aria-pressed</code>.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>4. <code>&lt;button aria-hidden="true"&gt;Close&lt;/button&gt;</code> breaks which rule?</legend>
+      <label><input type="radio" name="q4" value="a" data-correct> Don't hide focusable elements from assistive technology.</label>
+      <label><input type="radio" name="q4" value="b"> Don't use ARIA if native HTML exists.</label>
+      <label><input type="radio" name="q4" value="c"> Every button needs exactly one visible label.</label>
+      <p class="explain">Rule 4: the button still gets keyboard focus, but AT is told it doesn't exist, so users land on “nothing”.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>5. Which attribute marks the link to the page you're on in the main nav?</legend>
+      <label><input type="radio" name="q5" value="a"> aria-selected="true"</label>
+      <label><input type="radio" name="q5" value="b"> aria-pressed="true"</label>
+      <label><input type="radio" name="q5" value="c" data-correct> aria-current="page"</label>
+      <p class="explain"><code>aria-current</code> marks the current item in a set; <code>page</code> is the value for navigation.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>6. What's the quickest correct disclosure with no JavaScript?</legend>
+      <label><input type="radio" name="q6" value="a"> A div with role button and aria-expanded.</label>
+      <label><input type="radio" name="q6" value="b" data-correct> The native details element with a summary.</label>
+      <label><input type="radio" name="q6" value="c"> A hidden checkbox styled to look clickable.</label>
+      <p class="explain">First rule of ARIA: <code>&lt;details&gt;</code>/<code>&lt;summary&gt;</code> is native and exposes its state. A div needs script and still isn't a button.</p>
+    </fieldset>
+
+    <p class="score" aria-live="polite"></p>
+  </form>
+
+  <div class="primary-source">
+    <p class="label">Read next (15 minutes)</p>
+    <p><a href="https://www.w3.org/TR/using-aria/"><strong>W3C: Using ARIA</strong></a></p>
+    <p>Read section 2, the five rules, with their small good/bad examples. Then open the APG <a href="https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/">Disclosure pattern</a> and try its FAQ example with VoiceOver.</p>
+  </div>
+
+  <div class="ask-me">
+    <p><strong>Stuck or curious?</strong> Ask me in the chat. For example: “Is <code>aria-controls</code> worth adding?”, “How is an accordion different from a disclosure?”, or “Why not use <code>visibility: hidden</code> for the panel?”</p>
+  </div>
+
+  <p>The compressed version lives in the <a href="../reference/aria-rules.html">ARIA rules cheat sheet</a>, and your answer is in <a href="../reference/interview-answers.html">Interview answers</a>.</p>
+
+</main>
+
+<footer class="page-footer">
+  <nav aria-label="Lessons">
+    <a href="0007-forms-errors.html">← Lesson 7: Forms that explain themselves</a>
+    <a href="0009-modal-dialogs.html">Next: Lesson 9, Modal dialogs →</a>
+  </nav>
+</footer>
+
+<script src="../assets/quiz.js"></script>
+<script src="../assets/exercise.js"></script>
+<script>
+  const shown = el => !!el && !el.hidden && getComputedStyle(el).display !== "none" && !el.closest("[hidden]");
+  const details = root => root.querySelector("details");
+  const control = root => root.querySelector("button, [role=button], [onclick]");
+  const panelOf = (root, c) => {
+    const id = c && c.getAttribute("aria-controls");
+    return (id && document.getElementById(id)) || root.querySelector("#ship-a");
+  };
+  const ARROWS = /[▾▴▸▹►▼▲◂◀]/;
+
+  // Click the control twice, recording [expanded, panelShown] after each click. Two clicks leave it as it was.
+  function exercise(root) {
+    const c = control(root), p = panelOf(root, c);
+    const before = [c.getAttribute("aria-expanded"), shown(p)];
+    c.click();
+    const one = [c.getAttribute("aria-expanded"), shown(p)];
+    c.click();
+    const two = [c.getAttribute("aria-expanded"), shown(p)];
+    return { c, p, before, one, two };
+  }
+
+  A11yExercise.mount(document.getElementById("ex-disclosure"), {
+    starter: `
+<div class="faq-q" onclick="document.getElementById('ship-a').hidden = !document.getElementById('ship-a').hidden">
+  Do you ship to Egypt? ▾
+</div>
+<div id="ship-a" class="faq-a" hidden>Yes, in 5–7 working days.</div>`,
+    solution: `
+<h3>
+  <button type="button" class="faq-q" aria-expanded="false" aria-controls="ship-a"
+    onclick="const open = this.getAttribute('aria-expanded') === 'true';
+             this.setAttribute('aria-expanded', String(!open));
+             document.getElementById('ship-a').hidden = open;">
+    Do you ship to Egypt?
+  </button>
+</h3>
+<div id="ship-a" class="faq-a" hidden>Yes, in 5–7 working days.</div>`,
+    globals: {},
+    checks: [
+      (root, A) => {
+        const d = details(root);
+        if (d) {
+          const s = d.querySelector(":scope > summary");
+          return s ? { pass: true, label: "Control: native <details>/<summary>, a button with built-in state" }
+                   : { pass: false, label: "Control: <details> needs a <summary> as its first child" };
+        }
+        const c = control(root);
+        if (!c) return { pass: false, label: "Control: not found" };
+        if (c.tagName !== "BUTTON") return { pass: false, label: `Control: is a <${c.tagName.toLowerCase()}>, role “${A.role(c)}”`,
+          why: "Not focusable, no Enter/Space. Make it a <button> (Lesson 1)." };
+        return { pass: true, label: "Control: native <button>" };
+      },
+      (root, A) => {
+        const d = details(root);
+        const c = d ? d.querySelector("summary") : control(root);
+        if (!c) return { pass: false, label: "Name: no control to check" };
+        const vis = c.textContent.replace(/\s+/g, " ").trim();
+        if (!vis) return { pass: false, label: "Name: the control has no text" };
+        if (ARROWS.test(vis)) return { pass: true, warn: true, label: "Name: the arrow character is part of the text",
+          why: "Screen readers may read the arrow out. Draw it with CSS from [aria-expanded], or wrap it in aria-hidden." };
+        return { pass: true, label: `Name: “${vis}”, no decorative characters` };
+      },
+      (root) => {
+        const d = details(root);
+        if (d) return { pass: true, label: "Initial state: details is " + (d.open ? "open" : "closed") + ", exposed natively" };
+        const c = control(root), p = panelOf(root, c);
+        if (!c || !p) return { pass: false, label: "Initial state: control or panel (#ship-a) not found" };
+        const ex = c.getAttribute("aria-expanded");
+        if (ex === null) return { pass: false, label: "Initial state: no aria-expanded on the control", why: "Without it, AT can't tell whether the answer is showing. Add aria-expanded=\"false\"." };
+        if ((ex === "true") !== shown(p)) return { pass: false, label: `Initial state: aria-expanded="${ex}" but the panel is ${shown(p) ? "shown" : "hidden"}`, why: "The announced state must match what's on screen." };
+        return { pass: true, label: `Initial state: aria-expanded="${ex}" matches the panel` };
+      },
+      (root) => {
+        const d = details(root);
+        if (d) {
+          const s = d.querySelector("summary");
+          if (!s) return { pass: false, label: "Toggling: no summary to click" };
+          const before = d.open; s.click(); const after = d.open; s.click();
+          return after !== before ? { pass: true, label: "Toggling: clicking the summary opens and closes it" }
+                                  : { pass: false, label: "Toggling: clicking the summary didn't change it" };
+        }
+        const c = control(root);
+        if (!c || c.getAttribute("aria-expanded") === null) return { pass: false, label: "Toggling: needs a control with aria-expanded first" };
+        const r = exercise(root);
+        const ok1 = r.one[0] === (r.one[1] ? "true" : "false") && r.one[1] !== r.before[1];
+        const ok2 = r.two[0] === (r.two[1] ? "true" : "false") && r.two[1] === r.before[1];
+        if (ok1 && ok2) return { pass: true, label: "Toggling: aria-expanded and the panel stay in sync on every click" };
+        return { pass: false, label: `Toggling: after one click aria-expanded="${r.one[0]}", panel ${r.one[1] ? "shown" : "hidden"}; after two, "${r.two[0]}", ${r.two[1] ? "shown" : "hidden"}`,
+          why: "Update aria-expanded in the same handler that shows or hides the panel." };
+      },
+      (root) => {
+        if (details(root)) return { pass: true, label: "aria-controls: not needed with <details>" };
+        const c = control(root);
+        const id = c && c.getAttribute("aria-controls");
+        if (!id) return { pass: true, warn: true, label: "aria-controls: not set", why: "Optional in the APG pattern. If you add it, point it at the panel's id." };
+        return document.getElementById(id) && root.contains(document.getElementById(id))
+          ? { pass: true, label: `aria-controls: points at #${id}` }
+          : { pass: false, label: `aria-controls: #${id} doesn't exist` };
+      },
+      (root) => {
+        const onPanel = root.querySelector("#ship-a[aria-expanded], #ship-a [aria-expanded]");
+        return onPanel
+          ? { pass: false, label: "aria-expanded is on the panel", why: "It belongs on the button that controls the panel, not the panel itself." }
+          : { pass: true, label: "aria-expanded isn't misplaced on the panel" };
+      }
+    ]
+  });
+</script>
+</body>
+</html>

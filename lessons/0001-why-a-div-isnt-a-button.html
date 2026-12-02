@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 1 · Why a &lt;div&gt; isn't a button · Web a11y</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+
+<a class="visually-hidden" href="#main">Skip to lesson</a>
+
+<header class="page-header">
+  <nav class="course-nav" aria-label="Course">
+    <a href="../index.html">Course home</a>
+    <a href="../reference/interview-answers.html">Interview answers</a>
+    <a href="../reference/buttons.html">Buttons cheat sheet</a>
+  </nav>
+  <p class="kicker">Lesson 1 · about 25 minutes</p>
+  <h1>Why a <code>&lt;div&gt;</code> isn't a button</h1>
+  <p class="subtitle">The most common front-end a11y interview question, and the idea behind almost every other one.</p>
+</header>
+
+<main id="main">
+
+  <div class="goal">
+    <p><strong>Your win today:</strong> answer “why shouldn't I use a clickable <code>&lt;div&gt;</code>?” in 30 seconds, citing the two WCAG criteria it breaks, and fix the bug in live code.</p>
+  </div>
+
+  <h2>1 · Feel the bug first</h2>
+
+  <p>Below are two green “Save” controls. One is a <code>&lt;button&gt;</code>; the other is a <code>&lt;div onclick&gt;</code> styled to look the same. Do these three things and watch the log:</p>
+  <ol>
+    <li>Click each one with the mouse.</li>
+    <li>Click in the empty space just above them, then press <kbd>Tab</kbd> a few times. Which one gets the focus ring?</li>
+    <li>When a control has focus, press <kbd>Enter</kbd>, then <kbd>Space</kbd>.</li>
+  </ol>
+
+  <div class="demo" tabindex="-1" id="demo">
+    <div class="demo-row">
+      <button class="real" type="button" onclick="logDemo('Control A', event)">Save</button>
+      <div class="fake-btn" onclick="logDemo('Control B', event)">Save</div>
+    </div>
+    <ul class="log" id="demo-log" aria-live="polite" aria-label="Demo log">
+      <li>Waiting for you to click or press keys…</li>
+    </ul>
+  </div>
+
+  <p>To a mouse user, both work. To a keyboard user, Control B doesn't exist: <kbd>Tab</kbd> skips it, so there is no way to press it. Screen reader users usually navigate by keyboard too, and they hit a second problem: nothing tells them B is a button at all.</p>
+
+  <h2>2 · What the browser actually sees</h2>
+
+  <p>Alongside the DOM, the browser builds an <strong>accessibility tree</strong>: a simplified copy of the page that it hands to <strong>assistive technology</strong> (screen readers, voice control, switch devices). Each node in it carries a <strong>role</strong> (what it is), an <strong>accessible name</strong> (what it's called) and, for some, a <strong>state</strong> (pressed, expanded, disabled).<span class="sidenote-ref"></span><span class="sidenote">Chrome's DevTools team describes each node as having a role such as button or heading, and a name from ARIA attributes or the node's contents. <a href="https://developer.chrome.com/blog/full-accessibility-tree">Full accessibility tree in Chrome DevTools</a>.</span></p>
+
+  <table>
+    <caption>The two Save controls, as the accessibility tree exposes them</caption>
+    <thead><tr><th scope="col">Markup</th><th scope="col">Role</th><th scope="col">Name</th><th scope="col">In Tab order?</th><th scope="col">Enter / Space?</th></tr></thead>
+    <tbody>
+      <tr><td><code>&lt;button&gt;Save&lt;/button&gt;</code></td><td class="yes">button</td><td>“Save”</td><td class="yes">Yes</td><td class="yes">Both fire click</td></tr>
+      <tr><td><code>&lt;div onclick&gt;Save&lt;/div&gt;</code></td><td class="no">generic (none)</td><td>just text</td><td class="no">No</td><td class="no">Nothing</td></tr>
+    </tbody>
+  </table>
+
+  <p>A screen reader announces the first as something like “Save, button”. The second is read only as the word “Save”, with no hint that it does anything. You can see this yourself: right-click Control A, choose <em>Inspect</em>, and open the <em>Accessibility</em> pane in Chrome DevTools.<span class="sidenote-ref"></span><span class="sidenote">How to turn on the full-page tree: <a href="https://developer.chrome.com/docs/devtools/accessibility/reference">DevTools accessibility features reference</a>.</span></p>
+
+  <h2>3 · The two WCAG criteria it breaks</h2>
+
+  <p>Interviewers love it when you can name the criterion. Both of these are <strong>Level A</strong>, the minimum bar:</p>
+  <ul>
+    <li><a href="https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html"><strong>2.1.1 Keyboard</strong></a>: all functionality must be operable through a keyboard interface. The div fails because it can't be reached or activated without a mouse.</li>
+    <li><a href="https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html"><strong>4.1.2 Name, Role, Value</strong></a>: every user interface component needs a name and role that software can determine. W3C lists “using script to make a div or span a user interface control” without a role as a common failure.<span class="sidenote-ref"></span><span class="sidenote">See the failure examples in <a href="https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html">Understanding SC 4.1.2</a>.</span></li>
+  </ul>
+
+  <h2>4 · You <em>can</em> patch the div. Don't.</h2>
+
+  <p>Here's what it takes to make a div behave like a button: a role, a place in the Tab order, and keyboard handling you write yourself, because adding a role changes what's <em>announced</em>, never what the element <em>does</em>.<span class="sidenote-ref"></span><span class="sidenote">MDN: <code>tabindex="0"</code> lets users Tab to the element, but doesn't make <code>onclick</code> fire on Enter or Space. <a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/button_role">ARIA: button role</a>. The required keys are in the W3C <a href="https://www.w3.org/WAI/ARIA/apg/patterns/button/">APG Button pattern</a>.</span></p>
+
+<pre class="bad-code"><code>&lt;div role="button" tabindex="0"
+     onclick="save()"
+     onkeydown="if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault(); save();
+                }"&gt;Save&lt;/div&gt;
+<span>&lt;!-- …and you still have no disabled state, no form submit, no :focus defaults --&gt;</span></code></pre>
+
+<pre class="good-code"><code>&lt;button type="button" onclick="save()"&gt;Save&lt;/button&gt;</code></pre>
+
+  <p>That is the <strong>first rule of ARIA</strong>: if a native HTML element already has the semantics and behaviour you need, use it instead of re-purposing another element and adding ARIA.<span class="sidenote-ref"></span><span class="sidenote">W3C, <a href="https://www.w3.org/TR/using-aria/#rule1">Using ARIA, rule 1</a>. The <a href="https://webaim.org/projects/million/2025">WebAIM Million 2025</a> found pages using ARIA tend to have <em>more</em> detected errors, not fewer.</span> It's the sentence that turns a good interview answer into a great one.</p>
+
+  <p>One more trap: switching to <code>&lt;button&gt;</code> fixes role and keyboard, but an <em>icon-only</em> button still has no accessible name. “Empty buttons” showed up on nearly 30% of the million home pages WebAIM scanned in 2025. Fix it with visible text or <code>aria-label</code>.</p>
+
+  <h2>5 · Fix it yourself</h2>
+
+  <p>This toolbar has <strong>two</strong> controls and more than one bug. Edit the code, press <em>Run checks</em>, then test the preview by hand with <kbd>Tab</kbd>, <kbd>Enter</kbd> and <kbd>Space</kbd>. The log tells you whether each call came from the mouse or the keyboard.</p>
+
+  <div class="wide exercise" id="ex-toolbar"></div>
+
+  <h2>6 · Say it out loud</h2>
+
+  <p>This is the interview part. <strong>Without scrolling up</strong>, write (or say aloud) your answer to the question below. Aim for 30 seconds. Then compare.</p>
+
+  <label class="attempt-label" for="attempt">“We have a clickable <code>&lt;div&gt;</code> in our codebase. What's wrong with it?”</label>
+  <textarea class="attempt" id="attempt" placeholder="Your answer…"></textarea>
+
+  <details class="reveal">
+    <summary>Show a model answer</summary>
+    <p>“A <code>&lt;div&gt;</code> has no semantics, so it misses three things a <code>&lt;button&gt;</code> gives you for free. <strong>Role</strong>: it's exposed as a generic element in the accessibility tree, so a screen reader never says ‘button’. <strong>Focus</strong>: it isn't in the Tab order, so keyboard users can't reach it. <strong>Activation</strong>: even with <code>tabindex</code>, <code>onclick</code> won't fire on Enter or Space. That fails WCAG <strong>2.1.1 Keyboard</strong> and <strong>4.1.2 Name, Role, Value</strong>, both Level A. You <em>can</em> patch it with <code>role="button"</code>, <code>tabindex="0"</code> and key handlers, but the first rule of ARIA says use the native element when one exists: less code, fewer bugs. And if it's icon-only, it still needs an accessible name, like <code>aria-label</code>.”</p>
+    <p>Check yourself: did you hit <em>role</em>, <em>focus</em>, <em>activation</em>, <em>one WCAG number</em>, and <em>first rule of ARIA</em>? Three of five is a pass; five is a hire.</p>
+  </details>
+
+  <h2>7 · Quick retrieval quiz</h2>
+  <p>Answer from memory. Getting one wrong now is useful: it is what makes the right answer stick.</p>
+
+  <form class="quiz" data-quiz>
+    <fieldset>
+      <legend>1. A keyboard user presses Tab on a page containing <code>&lt;div onclick="save()"&gt;Save&lt;/div&gt;</code>. What happens?</legend>
+      <label><input type="radio" name="q1" value="a"> Focus lands on it, but Enter does nothing at all.</label>
+      <label><input type="radio" name="q1" value="b" data-correct> Focus skips it entirely, so the action can't be reached.</label>
+      <label><input type="radio" name="q1" value="c"> Focus lands on it, and Enter runs save() as expected.</label>
+      <p class="explain">A div isn't focusable, so it isn't in the Tab order at all. That alone fails 2.1.1 Keyboard.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>2. You add <code>tabindex="0"</code> to that div. What is still missing?</legend>
+      <label><input type="radio" name="q2" value="a"> A visible label, since tabindex hides its text content.</label>
+      <label><input type="radio" name="q2" value="b"> Nothing; tabindex alone makes any div a full button.</label>
+      <label><input type="radio" name="q2" value="c" data-correct> A button role, and Enter and Space key handling.</label>
+      <p class="explain"><code>tabindex="0"</code> only adds it to the Tab order. It still has no role, and <code>onclick</code> still won't fire from the keyboard.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>3. Which WCAG success criterion requires a control's role to be programmatically determinable?</legend>
+      <label><input type="radio" name="q3" value="a" data-correct> 4.1.2 Name, Role, Value (Level A)</label>
+      <label><input type="radio" name="q3" value="b"> 1.3.1 Info and Relationships (Level A)</label>
+      <label><input type="radio" name="q3" value="c"> 2.4.6 Headings and Labels (Level AA)</label>
+      <p class="explain">4.1.2 is about user interface components specifically: name, role, and states/values. 1.3.1 covers structure like headings and lists; 2.4.6 is about labels being descriptive.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>4. What does the first rule of ARIA tell you to do?</legend>
+      <label><input type="radio" name="q4" value="a"> Add a role to every element that users click.</label>
+      <label><input type="radio" name="q4" value="b" data-correct> Use a native HTML element when one already fits.</label>
+      <label><input type="radio" name="q4" value="c"> Prefer aria-label to visible text on every single control.</label>
+      <p class="explain">Native elements come with role, focus and keyboard behaviour built in. ARIA only changes what's announced; you'd have to rebuild the behaviour yourself.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>5. An icon-only <code>&lt;button&gt;</code> contains only an <code>&lt;svg aria-hidden="true"&gt;</code>. What's wrong?</legend>
+      <label><input type="radio" name="q5" value="a"> Nothing; the icon alone explains the button's purpose clearly.</label>
+      <label><input type="radio" name="q5" value="b"> Its role is lost, so it reads as text.</label>
+      <label><input type="radio" name="q5" value="c" data-correct> Its accessible name is empty; its purpose is unknown.</label>
+      <p class="explain">The role is fine (it's a real button), but hiding the only content leaves no name: an “empty button”, one of WebAIM's top six errors. Add <code>aria-label</code> or visually hidden text.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>6. How does a native <code>&lt;button&gt;</code> activate from the keyboard?</legend>
+      <label><input type="radio" name="q6" value="a" data-correct> With either the Enter key or Space.</label>
+      <label><input type="radio" name="q6" value="b"> With the Enter key only, never Space.</label>
+      <label><input type="radio" name="q6" value="c"> With the Space key only, never Enter.</label>
+      <p class="explain">The APG Button pattern requires both Enter and Space. A native button gives you both; links, by contrast, activate on Enter only.</p>
+    </fieldset>
+
+    <p class="score" aria-live="polite"></p>
+  </form>
+
+  <h2>8 · Optional: your first five minutes of VoiceOver</h2>
+  <p>New to screen readers? Here's a small, safe first step, in Safari:</p>
+  <ol>
+    <li>Press <kbd>Cmd</kbd>+<kbd>F5</kbd> to turn VoiceOver on (same keys to turn it off).</li>
+    <li>Press <kbd>Tab</kbd> to reach Control A in section 1. Listen to how it's announced.</li>
+    <li>Now try to reach Control B with <kbd>Tab</kbd>. You can't, and that's the lesson.</li>
+    <li>Press <kbd>Cmd</kbd>+<kbd>F5</kbd> to turn VoiceOver off.</li>
+  </ol>
+  <p>If <kbd>Tab</kbd> skips the buttons too, turn on keyboard navigation for Safari; WebAIM's guide walks through the setup.<span class="sidenote-ref"></span><span class="sidenote"><a href="https://webaim.org/articles/voiceover/">WebAIM: Using VoiceOver to Evaluate Web Accessibility</a>. We'll go deeper on VoiceOver in a later lesson.</span></p>
+
+  <div class="primary-source">
+    <p class="label">Read next (10 minutes)</p>
+    <p><a href="https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Accessibility/HTML"><strong>MDN: HTML, a good basis for accessibility</strong></a></p>
+    <p>MDN's own walkthrough of this exact problem, with a fake “Play video” div. Read the sections on semantics and on UI controls. If you want a second angle, web.dev's <a href="https://web.dev/learn/accessibility/aria-html">ARIA and HTML</a> module covers the rules of ARIA.</p>
+  </div>
+
+  <div class="ask-me">
+    <p><strong>Stuck or curious?</strong> Ask me in the chat. For example: “Why do links only activate on Enter?”, “What does <code>type="button"</code> change?”, or “Quiz me on this lesson again tomorrow.” I'm your teacher for this; nothing is too basic.</p>
+  </div>
+
+  <p>Your answer from section 6 is saved in compressed form in <a href="../reference/interview-answers.html">Interview answers</a>; the facts are in the <a href="../reference/buttons.html">Buttons cheat sheet</a>.</p>
+
+</main>
+
+<footer class="page-footer">
+  <nav aria-label="Lessons">
+    <a href="../index.html">← Course home</a>
+    <a href="0002-every-control-needs-a-name.html">Next: Lesson 2, Every control needs a name →</a>
+  </nav>
+</footer>
+
+<script>
+  // Section 1 demo log
+  function logDemo(which, ev) {
+    const log = document.getElementById("demo-log");
+    if (log.dataset.fresh !== "no") { log.innerHTML = ""; log.dataset.fresh = "no"; }
+    const how = ev.detail === 0 ? "keyboard (Enter/Space)" : "mouse click";
+    const li = document.createElement("li");
+    li.textContent = `${which} activated via ${how}`;
+    log.appendChild(li);
+    log.scrollTop = log.scrollHeight;
+  }
+</script>
+<script src="../assets/quiz.js"></script>
+<script src="../assets/exercise.js"></script>
+<script>
+  const ICON = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10M6 4V2h4v2M4.5 4l1 10h5l1-10" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>';
+
+  function controls(root) {
+    return Array.from(root.querySelectorAll("[onclick], button, [role=button]"));
+  }
+
+  A11yExercise.mount(document.getElementById("ex-toolbar"), {
+    starter: `
+<div class="toolbar">
+  <div class="fake-btn" onclick="saveDraft()">Save</div>
+  <div class="fake-btn" onclick="deleteDraft()">
+    ${ICON}
+  </div>
+</div>`,
+    solution: `
+<div class="toolbar">
+  <button type="button" class="fake-btn" onclick="saveDraft()">Save</button>
+  <button type="button" class="fake-btn" onclick="deleteDraft()" aria-label="Delete draft">
+    ${ICON}
+  </button>
+</div>`,
+    globals: { saveDraft() {}, deleteDraft() {} },
+    checks: [
+      (root) => {
+        const n = controls(root).length;
+        return { pass: n === 2, label: `Found ${n} control${n === 1 ? "" : "s"} (expected 2: Save and Delete)` };
+      },
+      ...[0, 1].map(i => (root, A) => {
+        const el = controls(root)[i];
+        const label = i === 0 ? "Save control" : "Delete control";
+        if (!el) return { pass: false, label: `${label}: not found` };
+        const native = el.tagName === "BUTTON";
+        if (!native) {
+          return { pass: false, label: `${label}: is a <${el.tagName.toLowerCase()}>, role “${A.role(el)}”`,
+            why: el.getAttribute("role") === "button"
+              ? "role=\"button\" changes what's announced, not behaviour. You'd also need tabindex and Enter/Space handling. Use <button>."
+              : "Generic element: no button role, not focusable, no keyboard activation (fails 2.1.1 and 4.1.2)." };
+        }
+        return { pass: true, label: `${label}: native <button>, so role, focus, Enter and Space come free` };
+      }),
+      ...[0, 1].map(i => (root, A) => {
+        const el = controls(root)[i];
+        const label = i === 0 ? "Save control" : "Delete control";
+        if (!el) return { pass: false, label: `${label}: no accessible name to check` };
+        if (A.role(el) === "generic") return { pass: false, label: `${label}: no name exposed`,
+          why: "A generic element (a plain div) isn't named from its content; screen readers just read the text. Make it a <button> first." };
+        const name = A.accessibleName(el);
+        return name
+          ? { pass: true, label: `${label}: accessible name is “${name}”` }
+          : { pass: false, label: `${label}: accessible name is empty`, why: "The only content is an aria-hidden icon. Add aria-label=\"…\" or visually hidden text (4.1.2)." };
+      }),
+      (root) => {
+        const redundant = Array.from(root.querySelectorAll("button[role=button]"));
+        return redundant.length
+          ? { pass: true, warn: true, label: "role=\"button\" on a <button> is redundant", why: "Harmless, but interviewers notice. The element already has that role." }
+          : { pass: true, label: "No redundant ARIA" };
+      },
+      (root) => {
+        const pos = Array.from(root.querySelectorAll("[tabindex]")).filter(e => parseInt(e.getAttribute("tabindex"), 10) > 0);
+        return pos.length
+          ? { pass: false, label: "Positive tabindex found", why: "tabindex > 0 reorders focus unpredictably. Native buttons don't need tabindex at all." }
+          : { pass: true, label: "No positive tabindex" };
+      }
+    ]
+  });
+</script>
+</body>
+</html>

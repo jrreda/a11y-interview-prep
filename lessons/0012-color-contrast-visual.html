@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 12 · Contrast, zoom and touch · Web a11y</title>
+<link rel="stylesheet" href="../assets/course.css">
+<style>
+  /* Contrast checker component (assets/contrast.js) */
+  .contrast-checker { border: 1px solid var(--rule); border-radius: 6px; padding: 1.2rem; margin: 1.5rem 0; background: #fff; font-family: var(--sans); }
+  .cc-inputs { display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end; }
+  .cc-field label { display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.3rem; }
+  .cc-pair { display: flex; gap: 0.4rem; align-items: center; }
+  .cc-pair input[type="text"] { font: 0.85rem var(--mono); width: 9.5rem; padding: 0.45rem 0.5rem; border: 1.5px solid var(--muted); border-radius: 4px; color: var(--ink); background: #fff; }
+  .cc-pair input[type="color"] { width: 2.6rem; height: 2.3rem; padding: 0; border: 1.5px solid var(--muted); border-radius: 4px; background: #fff; }
+  .cc-sample { padding: 1rem 1.2rem; border-radius: 4px; margin: 1rem 0 0.6rem; border: 1px solid var(--rule); }
+  .cc-sample p { font-family: var(--sans); margin: 0; }
+  .cc-normal { font-size: 16px; }
+  .cc-large { font-size: 24px; margin-top: 0.3rem !important; }
+  .cc-ui { display: inline-block; margin-top: 0.6rem; border: 3px solid; padding: 0.2rem 0.6rem; font-size: 14px; border-radius: 4px; }
+  .cc-ratio { font-weight: 700; font-size: 1.1rem; margin: 0.4rem 0 0; }
+</style>
+</head>
+<body>
+
+<a class="visually-hidden" href="#main">Skip to lesson</a>
+
+<header class="page-header">
+  <nav class="course-nav" aria-label="Course">
+    <a href="../index.html">Course home</a>
+    <a href="../reference/interview-answers.html">Interview answers</a>
+    <a href="../reference/visual.html">Visual cheat sheet</a>
+  </nav>
+  <p class="kicker">Lesson 12 · about 25 minutes</p>
+  <h1>Contrast, zoom and touch</h1>
+  <p class="subtitle">The visual criteria: the numbers to know by heart, and how to check a design against them in a couple of minutes.</p>
+</header>
+
+<main id="main">
+
+  <div class="goal">
+    <p><strong>Your win today:</strong> measure contrast and say whether it passes, name the five visual checks you'd run on any new screen, and fix a card that fails four of them.</p>
+  </div>
+
+  <h2>0 · Warm-up from earlier lessons</h2>
+  <p>From memory. These come from three different lessons on purpose: mixing topics is harder, and that's what makes it stick.</p>
+
+  <form class="quiz" data-quiz>
+    <fieldset>
+      <legend>W1. A button shows “Send”, but its <code>aria-label</code> is “Submit message”. What fails?</legend>
+      <label><input type="radio" name="w1" value="a"> 4.1.2, because the button has lost its role.</label>
+      <label><input type="radio" name="w1" value="b" data-correct> 2.5.3, because the name omits the visible text.</label>
+      <label><input type="radio" name="w1" value="c"> 1.1.1, because the text has no text alternative.</label>
+      <p class="explain">Label in Name (Lesson 2): a voice control user says “Click Send” and nothing happens. The name must contain the visible text.</p>
+    </fieldset>
+    <fieldset>
+      <legend>W2. A designer wants <code>outline: none</code> on every button. Your answer?</legend>
+      <label><input type="radio" name="w2" value="a" data-correct> Only with a visible replacement, or 2.4.7 fails.</label>
+      <label><input type="radio" name="w2" value="b"> Fine, since screen readers never rely on outlines.</label>
+      <label><input type="radio" name="w2" value="c"> Fine, as long as hover styles stay visible.</label>
+      <p class="explain">Focus Visible (Lesson 3): sighted keyboard users need to see where focus is. Today you'll learn that the replacement indicator also needs 3:1 contrast.</p>
+    </fieldset>
+    <fieldset>
+      <legend>W3. A modal dialog closes. Where should keyboard focus go?</legend>
+      <label><input type="radio" name="w3" value="a"> To the top of the page, a fresh start.</label>
+      <label><input type="radio" name="w3" value="b"> To the first link inside the main page content.</label>
+      <label><input type="radio" name="w3" value="c" data-correct> Back to the control that opened the modal dialog.</label>
+      <p class="explain">Lesson 9: returning focus to the trigger means the user picks up exactly where they left off.</p>
+    </fieldset>
+    <p class="score" aria-live="polite"></p>
+  </form>
+
+  <h2>1 · Contrast: three numbers</h2>
+
+  <p>Contrast is a ratio from 1:1 (same colour) to 21:1 (black on white). Learn three thresholds:</p>
+  <ul>
+    <li><strong>4.5:1</strong> for normal text, and <strong>3:1</strong> for large text: 18pt (24px), or 14pt bold (about 18.67px). That's <a href="https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html">1.4.3 Contrast (Minimum)</a>, Level AA. Logos and purely decorative text are exempt.<span class="sidenote-ref"></span><span class="sidenote">The point-to-pixel equivalents and the logotype exemption are in <a href="https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html">Understanding 1.4.3</a>. Brand guidelines don't exempt other text.</span></li>
+    <li><strong>3:1</strong> for the parts of controls you need to see (an input's border, a checkbox's tick, a focus ring) and for meaningful icons and chart lines. That's <a href="https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html">1.4.11 Non-text Contrast</a>, Level AA. Disabled controls are exempt.</li>
+    <li><strong>No rounding.</strong> The ratio is compared as it is: 4.499:1 fails 4.5:1.<span class="sidenote-ref"></span><span class="sidenote">The formula: each colour's relative luminance <em>L</em>, then (L<sub>lighter</sub> + 0.05) / (L<sub>darker</sub> + 0.05). W3C's <a href="https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html">Understanding 1.4.3</a> notes the ratio isn't rounded before comparing.</span></li>
+  </ul>
+
+  <p>Try it. The classic trap is <code>#777</code> grey on white. Then find the lightest grey that still passes for body text.</p>
+
+  <div class="wide" id="checker"></div>
+
+  <p>(The answer: <code>#767676</code>, at about 4.54:1. Designers ask for “the lightest passing grey” surprisingly often.)</p>
+
+  <h2>2 · Colour can't be the only signal</h2>
+
+  <p><a href="https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html">1.4.1 Use of Color</a> (Level A): if colour carries meaning, something else must carry it too. People with colour vision deficiencies, and anyone on a washed-out screen, miss colour-only signals. The usual failures:</p>
+  <ul>
+    <li><strong>Links in text that are only a different colour.</strong> Underline them. The alternative is 3:1 contrast against the surrounding text <em>plus</em> a non-colour change on hover and focus.<span class="sidenote-ref"></span><span class="sidenote">W3C technique <a href="https://www.w3.org/WAI/WCAG22/Techniques/general/G183">G183</a>, which still recommends underlines for links in blocks of text.</span></li>
+    <li><strong>Error fields shown only by a red border.</strong> Add an icon and an error message in text (you built those in <a href="0007-forms-errors.html">Lesson 7</a>).</li>
+    <li><strong>Charts where the legend is only colour.</strong> Add labels or patterns.</li>
+  </ul>
+
+  <h2>3 · Zoom, reflow and text spacing</h2>
+
+  <p>Many low-vision users zoom. Three criteria, all Level AA:</p>
+  <ul>
+    <li><a href="https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html"><strong>1.4.4 Resize Text</strong></a>: at 200% zoom, nothing is cut off or overlapping.</li>
+    <li><a href="https://www.w3.org/WAI/WCAG22/Understanding/reflow.html"><strong>1.4.10 Reflow</strong></a>: at a width of 320 CSS pixels, content fits in one column with no sideways scrolling. 320px is what a 1280px-wide window becomes at 400% zoom, so that's the test: set the window to 1280px and zoom to 400%. Data tables, maps and diagrams are excepted.<span class="sidenote-ref"></span><span class="sidenote">The 1280px / 400% equivalence is from <a href="https://www.w3.org/WAI/WCAG22/Understanding/reflow.html">Understanding 1.4.10</a>; WebAIM's <a href="https://webaim.org/techniques/reflow/">reflow article</a> gives the same testing shortcut.</span></li>
+    <li><a href="https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html"><strong>1.4.12 Text Spacing</strong></a>: nothing breaks when a user's stylesheet sets line height to 1.5×, paragraph spacing to 2×, letter spacing to 0.12× and word spacing to 0.16× the font size.</li>
+  </ul>
+  <p>The front-end habits that make all three pass: responsive layouts with <code>flex-wrap</code> and grid, <code>rem</code> sizes, <code>min-height</code> instead of fixed <code>height</code> on anything with text in it, and no <code>overflow: hidden</code> on text containers.</p>
+
+  <h2>4 · Touch targets and motion</h2>
+
+  <p><a href="https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html"><strong>2.5.8 Target Size (Minimum)</strong></a> is new in WCAG 2.2, Level AA: pointer targets are at least <strong>24×24 CSS pixels</strong>. A smaller target can still pass if it has enough space: a 24px circle centred on it mustn't touch any other target or another small target's circle. Links inside a sentence are exempt.<span class="sidenote-ref"></span><span class="sidenote">The full list of exceptions (spacing, equivalent, inline, user agent control, essential) is in <a href="https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html">Understanding 2.5.8</a>. Padding counts toward the size, because it enlarges the clickable box.</span></p>
+
+  <p><strong>Motion.</strong> Parallax, zooming transitions and auto-playing animations can make people with vestibular disorders dizzy. Respect the operating system setting with a media query:</p>
+<pre class="good-code"><code>@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}</code></pre>
+  <p>This is the sufficient technique for <a href="https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html">2.3.3 Animation from Interactions</a>. That criterion is Level AAA, so it's not usually required, but it costs three lines and interviewers like hearing it.<span class="sidenote-ref"></span><span class="sidenote">W3C technique <a href="https://www.w3.org/WAI/WCAG22/Techniques/css/C39">C39: Using the CSS prefers-reduced-motion query</a>.</span></p>
+
+  <h2>5 · Fix it yourself</h2>
+
+  <p>This promo card fails <strong>four</strong> visual checks: one each from sections 1, 2 and 4, plus a non-text contrast failure. Edit the CSS inside the <code>&lt;style&gt;</code> block. The checks measure the <em>rendered</em> colours and sizes in the preview, the way a contrast tool would.</p>
+
+  <div class="wide exercise" id="ex-visual"></div>
+
+  <p class="no-print"><strong>Optional, 2 minutes:</strong> zoom this page to 400% (<kbd>Cmd</kbd>+<kbd>+</kbd>) with the window about 1280px wide. Does the lesson reflow into one column? What happens to the sidenotes?</p>
+
+  <h2>6 · Say it out loud</h2>
+
+  <p><strong>Without scrolling up</strong>, answer in about 30 seconds. Then compare.</p>
+
+  <label class="attempt-label" for="attempt">“A designer sends you a new screen. What visual accessibility checks do you run before building it?”</label>
+  <textarea class="attempt" id="attempt" placeholder="Your answer…"></textarea>
+
+  <details class="reveal">
+    <summary>Show a model answer</summary>
+    <p>“Five quick checks. <strong>Text contrast</strong>: 4.5:1 for normal text and 3:1 for large text, under <strong>1.4.3</strong>. <strong>Non-text contrast</strong>: input borders, icons and the focus indicator need 3:1 against what's next to them, under <strong>1.4.11</strong>. <strong>Colour alone</strong>: links in text are underlined, and errors have an icon and a message, not just red, for <strong>1.4.1</strong>. <strong>Zoom</strong>: the layout works at 200% and reflows to one column at 320px wide, which is 400% zoom, and survives increased text spacing. And <strong>targets</strong>: at least 24 by 24 pixels or well spaced, the new <strong>2.5.8</strong> in WCAG 2.2. If there's animation, I'd also ask for a <code>prefers-reduced-motion</code> version.”</p>
+    <p>Check yourself: did you give <em>4.5 and 3</em>, mention <em>non-text 3:1</em>, <em>colour alone</em>, <em>zoom/reflow</em>, and <em>24px targets</em>? Three of five is a pass.</p>
+  </details>
+
+  <h2>7 · Quick retrieval quiz</h2>
+
+  <form class="quiz" data-quiz>
+    <fieldset>
+      <legend>1. <code>#777777</code> text on white measures about 4.48:1. For 16px body text, it…</legend>
+      <label><input type="radio" name="q1" value="a"> passes, because it rounds up to 4.5:1.</label>
+      <label><input type="radio" name="q1" value="b" data-correct> fails, because thresholds are never rounded up.</label>
+      <label><input type="radio" name="q1" value="c"> passes, because grey text is exempt anyway.</label>
+      <p class="explain">The ratio is compared without rounding, so 4.48 is below 4.5. <code>#767676</code> is the lightest grey that passes on white.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>2. Which of these needs only 3:1 contrast?</legend>
+      <label><input type="radio" name="q2" value="a" data-correct> A text input's border against the page</label>
+      <label><input type="radio" name="q2" value="b"> A paragraph of 16px body text copy</label>
+      <label><input type="radio" name="q2" value="c"> A 14px caption under a product photo</label>
+      <p class="explain">Control boundaries fall under 1.4.11 Non-text Contrast (3:1). Both kinds of small text need 4.5:1 under 1.4.3.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>3. Links inside a paragraph are blue with no underline, and look identical otherwise. Which criterion is at risk?</legend>
+      <label><input type="radio" name="q3" value="a"> Info and Relationships (1.3.1)</label>
+      <label><input type="radio" name="q3" value="b"> Name, Role, Value (4.1.2)</label>
+      <label><input type="radio" name="q3" value="c" data-correct> Use of Color (1.4.1)</label>
+      <p class="explain">Colour is the only thing marking them as links. Underline them, or meet 3:1 against the surrounding text and add a non-colour cue on hover and focus.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>4. 1.4.10 Reflow asks content to work without sideways scrolling at what width?</legend>
+      <label><input type="radio" name="q4" value="a" data-correct> 320 CSS pixels, like 1280px at 400%</label>
+      <label><input type="radio" name="q4" value="b"> 768 CSS pixels, like a portrait tablet</label>
+      <label><input type="radio" name="q4" value="c"> 1024 CSS pixels, like a small laptop</label>
+      <p class="explain">A 1280px window zoomed to 400% is 320 CSS pixels wide, which is how you test it on a desktop.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>5. A 16×16px close icon sits alone in a corner, far from any other control. Under 2.5.8, it…</legend>
+      <label><input type="radio" name="q5" value="a"> fails, because every target must be 24px.</label>
+      <label><input type="radio" name="q5" value="b" data-correct> passes, because the spacing exception covers it.</label>
+      <label><input type="radio" name="q5" value="c"> passes, because icons are exempt from 2.5.8.</label>
+      <p class="explain">A 24px circle centred on it touches nothing else, so it passes. Bigger is still kinder: adding padding is usually the easier fix.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>6. What does <code>prefers-reduced-motion</code> let you do?</legend>
+      <label><input type="radio" name="q6" value="a"> Detect a slow device and skip heavy animations.</label>
+      <label><input type="radio" name="q6" value="b"> Pause every video automatically for all site visitors.</label>
+      <label><input type="radio" name="q6" value="c" data-correct> Respect a user's system setting to reduce motion.</label>
+      <p class="explain">It reflects the user's OS preference (on macOS, Reduce motion in Accessibility settings). It says nothing about device speed.</p>
+    </fieldset>
+
+    <p class="score" aria-live="polite"></p>
+  </form>
+
+  <div class="primary-source">
+    <p class="label">Read next (10–15 minutes)</p>
+    <p><a href="https://webaim.org/articles/contrast/"><strong>WebAIM: Contrast and Color Accessibility</strong></a></p>
+    <p>WebAIM's practical walkthrough of 1.4.3, 1.4.11 and 1.4.1, with lots of real examples, including the large-text and logo exceptions. For reflow testing, their short <a href="https://webaim.org/techniques/reflow/">reflow article</a> is a good second read.</p>
+  </div>
+
+  <div class="ask-me">
+    <p><strong>Stuck or curious?</strong> Ask me in the chat. For example: “How do I check contrast on text over an image?”, “What about dark mode?”, or “Is APCA going to replace this formula?” I'm your teacher for this.</p>
+  </div>
+
+  <p>The numbers are in the <a href="../reference/visual.html">Visual cheat sheet</a>, and your answer is in <a href="../reference/interview-answers.html">Interview answers</a>.</p>
+
+</main>
+
+<footer class="page-footer">
+  <nav aria-label="Lessons">
+    <a href="0011-live-regions.html">← Lesson 11: Announcing changes</a>
+    <a href="0013-testing-workflow.html">Next: Lesson 13, How do you test for accessibility? →</a>
+  </nav>
+</footer>
+
+<script src="../assets/quiz.js"></script>
+<script src="../assets/exercise.js"></script>
+<script src="../assets/contrast.js"></script>
+<script>
+  Contrast.mount(document.getElementById("checker"), { fg: "#777777", bg: "#ffffff" });
+
+  const STYLE = (p, a, border, btn) => `<style>
+  .promo { background: #ffffff; padding: 16px; font-family: system-ui, sans-serif; max-width: 22rem; }
+  .promo p { color: ${p}; font-size: 16px; margin: 0 0 12px; }
+  .promo a { color: #0b57d0; ${a} }
+  .promo input.field[type="email"] { border: 2px solid ${border}; padding: 6px 8px; background: #ffffff; }
+  .promo .icon-btn { ${btn} padding: 0; justify-content: center; font-size: 14px; }
+</style>`;
+  const BODY = `
+<div class="promo">
+  <p>Get 20% off your first order. <a href="#terms">Read the terms</a>.</p>
+  <label for="promo-email">Email</label>
+  <input class="field" id="promo-email" type="email">
+  <button type="button" class="icon-btn" aria-label="Close offer">×</button>
+</div>`;
+
+  const promo = r => r.querySelector(".promo");
+  const C = window.Contrast;
+
+  A11yExercise.mount(document.getElementById("ex-visual"), {
+    starter: STYLE("#999999", "text-decoration: none;", "#dddddd", "width: 16px; height: 16px;") + BODY,
+    solution: STYLE("#595959", "text-decoration: underline;", "#767676", "width: 24px; height: 24px;") + BODY,
+    checks: [
+      (root) => {
+        const p = root.querySelector(".promo p");
+        if (!p) return { pass: false, label: "Paragraph: not found" };
+        const r = C.ratio(getComputedStyle(p).color, C.backgroundOf(p));
+        return r >= 4.5
+          ? { pass: true, label: `Body text contrast ${C.format(r)} (1.4.3 needs 4.5:1)` }
+          : { pass: false, label: `Body text contrast ${C.format(r)}: below 4.5:1`, why: "16px text is normal size, so it needs 4.5:1 (1.4.3). Use the checker above to find a darker grey." };
+      },
+      (root) => {
+        const a = root.querySelector(".promo a"), p = root.querySelector(".promo p");
+        if (!a || !p) return { pass: false, label: "Link: not found" };
+        const cs = getComputedStyle(a);
+        const underlined = ((cs.textDecorationLine || "") + " " + (cs.textDecoration || "")).includes("underline");
+        const vsText = C.ratio(cs.color, getComputedStyle(p).color);
+        if (underlined) return { pass: true, label: "Link in text is underlined, so colour isn't the only cue (1.4.1)" };
+        if (vsText >= 3) return { pass: true, warn: true, label: `Link differs from the text by ${C.format(vsText)}, no underline`,
+          why: "That can pass via technique G183, but only with a non-colour change on hover and focus too. An underline is simpler." };
+        return { pass: false, label: "Link in text is marked by colour alone", why: "Fails 1.4.1 Use of Color. Underline it." };
+      },
+      (root) => {
+        const a = root.querySelector(".promo a");
+        if (!a) return { pass: false, label: "Link contrast: not found" };
+        const r = C.ratio(getComputedStyle(a).color, C.backgroundOf(a));
+        return r >= 4.5 ? { pass: true, label: `Link text contrast ${C.format(r)}` } : { pass: false, label: `Link text contrast ${C.format(r)}: below 4.5:1` };
+      },
+      (root) => {
+        const input = root.querySelector(".promo input");
+        if (!input) return { pass: false, label: "Email field: not found" };
+        const r = C.ratio(getComputedStyle(input).borderTopColor, C.backgroundOf(promo(root)));
+        return r >= 3
+          ? { pass: true, label: `Email field border contrast ${C.format(r)} (1.4.11 needs 3:1)` }
+          : { pass: false, label: `Email field border contrast ${C.format(r)}: below 3:1`, why: "Users need to see where the field is. Its border is a non-text boundary, so 1.4.11 asks for 3:1 against the card." };
+      },
+      (root) => {
+        const b = root.querySelector(".promo .icon-btn");
+        if (!b) return { pass: false, label: "Close button: not found" };
+        const { width, height } = b.getBoundingClientRect();
+        const w = Math.round(width), h = Math.round(height);
+        return w >= 24 && h >= 24
+          ? { pass: true, label: `Close button is ${w}×${h}px (2.5.8 needs 24×24)` }
+          : { pass: false, label: `Close button is ${w}×${h}px`, why: "Below 24×24, and it sits right next to the email field, so the spacing exception doesn't save it. Fails 2.5.8 Target Size (Minimum)." };
+      },
+      (root, A) => {
+        const b = root.querySelector(".promo .icon-btn");
+        const name = b ? A.accessibleName(b) : "";
+        return name ? { pass: true, label: `Close button still has its name “${name}”` } : { pass: false, label: "Close button lost its accessible name", why: "Keep aria-label=\"Close offer\" (Lesson 2)." };
+      }
+    ]
+  });
+</script>
+</body>
+</html>

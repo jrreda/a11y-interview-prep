@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARIA rules cheat sheet · Web a11y reference</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body class="reference">
+<header class="page-header">
+  <nav class="course-nav" aria-label="Course">
+    <a href="../index.html">Course home</a>
+    <a href="interview-answers.html">Interview answers</a>
+    <a href="../lessons/0008-aria-states-disclosure.html">Lesson 8</a>
+  </nav>
+  <p class="kicker">Reference</p>
+  <h1>ARIA rules cheat sheet</h1>
+  <p class="subtitle">When to use ARIA, the states you'll need, and the disclosure recipe. From <a href="../lessons/0008-aria-states-disclosure.html">Lesson 8</a>.</p>
+</header>
+<main>
+<div class="columns">
+
+<section>
+<h2>Five rules of ARIA use</h2>
+<ol>
+<li>Use native HTML if it exists</li>
+<li>Don't change native semantics unless you must</li>
+<li>Interactive ARIA controls must work by keyboard</li>
+<li>No <code>role="presentation"</code> / <code>aria-hidden="true"</code> on focusable elements</li>
+<li>Every interactive element needs an accessible name</li>
+</ol>
+<p>Source: W3C <a href="https://www.w3.org/TR/using-aria/">Using ARIA</a> (paraphrased). ARIA changes what's <em>announced</em>, never behaviour.</p>
+</section>
+
+<section>
+<h2>Native first</h2>
+<table>
+<thead><tr><th scope="col">Need</th><th scope="col">Native</th></tr></thead>
+<tbody>
+<tr><td>Button</td><td><code>&lt;button&gt;</code></td></tr>
+<tr><td>Show / hide</td><td><code>&lt;details&gt;</code> + <code>&lt;summary&gt;</code> (<a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Element/details">MDN</a>)</td></tr>
+<tr><td>On / off</td><td><code>&lt;input type="checkbox"&gt;</code></td></tr>
+<tr><td>Modal</td><td><code>&lt;dialog&gt;</code> (<a href="../lessons/0009-modal-dialogs.html">Lesson 9</a>)</td></tr>
+</tbody>
+</table>
+</section>
+
+<section>
+<h2>States you'll use most</h2>
+<table>
+<thead><tr><th scope="col">State</th><th scope="col">Goes on</th></tr></thead>
+<tbody>
+<tr><td><code>aria-expanded</code></td><td>The button that shows/hides</td></tr>
+<tr><td><code>aria-pressed</code></td><td>A toggle; label never changes (<a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-pressed">MDN</a>)</td></tr>
+<tr><td><code>aria-current="page"</code></td><td>The current nav link (<a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-current">MDN</a>)</td></tr>
+<tr><td><code>aria-invalid="true"</code></td><td>A field after failed validation (<a href="forms.html">Forms</a>)</td></tr>
+<tr><td><code>aria-hidden="true"</code></td><td>Decorative, non-focusable content only</td></tr>
+</tbody>
+</table>
+</section>
+
+<section>
+<h2>Disclosure recipe (APG)</h2>
+<pre class="good-code"><code>&lt;button type="button"
+  aria-expanded="false"
+  aria-controls="panel"&gt;Details&lt;/button&gt;
+&lt;div id="panel" hidden&gt;…&lt;/div&gt;</code></pre>
+<p>On click: flip <code>aria-expanded</code> and <code>hidden</code> together. Style the arrow from <code>[aria-expanded="true"]</code>. <code>aria-controls</code> optional. (<a href="https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/">APG Disclosure</a>)</p>
+<p>React: <code>aria-expanded={open}</code> and <code>hidden={!open}</code> from one <code>useState</code>.</p>
+</section>
+
+<section>
+<h2>Common bugs</h2>
+<ul>
+<li><code>aria-expanded</code> on the panel, not the button</li>
+<li>State never updated after the first render</li>
+<li>Label flips “Mute”/“Unmute” <em>and</em> uses <code>aria-pressed</code></li>
+<li>Arrow glyph in the text gets read aloud</li>
+<li>Removing the <code>&lt;summary&gt;</code> marker can break state announcements (<a href="https://www.scottohara.me/blog/2022/09/12/details-summary.html">O'Hara</a>)</li>
+</ul>
+</section>
+
+<section>
+<h2>Check it yourself</h2>
+<p><strong>DevTools:</strong> Accessibility pane shows “Expanded: true/false” as you click.</p>
+<p><strong>VoiceOver:</strong> Tab to the button; you should hear its name, role and “collapsed” / “expanded”.</p>
+</section>
+
+</div>
+</main>
+</body>
+</html>

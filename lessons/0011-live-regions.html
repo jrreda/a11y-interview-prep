@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 11 · Announcing changes · Web a11y</title>
+<link rel="stylesheet" href="../assets/course.css">
+<style>
+  /* Lesson-only: shop widget inside the exercise preview */
+  #ex-live textarea.code { min-height: 26rem; }
+  .preview .shop { display: grid; gap: 0.5rem; justify-items: start; font-size: 0.9rem; }
+  .preview .shop p { margin: 0; }
+  .preview .toast:not(:empty), .preview .toast-slot > * { background: var(--good-soft); color: var(--good); padding: 0.3rem 0.6rem; border-radius: 4px; }
+  .preview .coupon-error { color: var(--bad); }
+</style>
+</head>
+<body>
+
+<a class="visually-hidden" href="#main">Skip to lesson</a>
+
+<header class="page-header">
+  <nav class="course-nav" aria-label="Course">
+    <a href="../index.html">Course home</a>
+    <a href="../reference/interview-answers.html">Interview answers</a>
+    <a href="../reference/live-regions.html">Live regions cheat sheet</a>
+  </nav>
+  <p class="kicker">Lesson 11 · about 25 minutes</p>
+  <h1>Announcing changes</h1>
+  <p class="subtitle">Toasts, counters, “saved” messages and route changes: things that happen where focus isn't.</p>
+</header>
+
+<main id="main">
+
+  <div class="goal">
+    <p><strong>Your win today:</strong> make a status message and an error message reach screen reader users without moving focus, and avoid the one mistake that silently breaks most live regions.</p>
+  </div>
+
+  <h2>0 · Warm-up</h2>
+  <p>From memory, mixing earlier lessons. No peeking.</p>
+
+  <form class="quiz" data-quiz>
+    <fieldset>
+      <legend>W1. With a roving tabindex, how many Tab stops does a tablist make?</legend>
+      <label><input type="radio" name="w1" value="a"> One per tab, so three tabs make three stops.</label>
+      <label><input type="radio" name="w1" value="b" data-correct> Exactly one: the selected tab, which has tabindex 0.</label>
+      <label><input type="radio" name="w1" value="c"> None, because arrow keys replace the Tab key entirely.</label>
+      <p class="explain">From <a href="0010-tabs-roving-tabindex.html">Lesson 10</a>: one <code>0</code>, the rest <code>-1</code>, arrows move focus inside.</p>
+    </fieldset>
+    <fieldset>
+      <legend>W2. How do you connect an error message to its input?</legend>
+      <label><input type="radio" name="w2" value="a"> Put the message inside the input's placeholder attribute.</label>
+      <label><input type="radio" name="w2" value="b"> Add a title attribute repeating the whole error.</label>
+      <label><input type="radio" name="w2" value="c" data-correct> Point the input's aria-describedby at the message's id.</label>
+      <p class="explain">From <a href="0007-forms-errors.html">Lesson 7</a>: then the error is read whenever the field gets focus. Today adds the other half: announcing it the moment it appears.</p>
+    </fieldset>
+    <fieldset>
+      <legend>W3. Visible button text is “Save”, but its <code>aria-label</code> is “Store draft”. Which criterion fails?</legend>
+      <label><input type="radio" name="w3" value="a" data-correct> 2.5.3 Label in Name</label>
+      <label><input type="radio" name="w3" value="b"> 2.4.6 Headings and Labels</label>
+      <label><input type="radio" name="w3" value="c"> 1.3.1 Info and Relationships</label>
+      <p class="explain">From <a href="0002-every-control-needs-a-name.html">Lesson 2</a>: a voice user says “Click Save” and nothing happens.</p>
+    </fieldset>
+    <p class="score" aria-live="polite"></p>
+  </form>
+
+  <h2>1 · The silent change</h2>
+
+  <p>A screen reader reads what has focus, and what the user moves to. So when you click “Add to basket” and a little “Added” toast appears in the corner, a sighted user sees it, and a screen reader user hears nothing: focus is still on the button.</p>
+  <p><a href="https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html"><strong>4.1.3 Status Messages</strong></a> (Level AA) covers exactly this: a status message must be exposed through a role or property so that AT can present it <em>without it receiving focus</em>.<span class="sidenote-ref"></span><span class="sidenote">The Understanding document scopes it to new content added <em>without changing the user's context</em>, and lists cases that aren't status messages at all. Read its examples before deciding what to announce.</span></p>
+
+  <h2>2 · Live regions: tell AT to watch an element</h2>
+
+  <table>
+    <caption>Live region tools, from least to most interruptive</caption>
+    <thead><tr><th scope="col">Markup</th><th scope="col">Announces</th><th scope="col">Use for</th></tr></thead>
+    <tbody>
+      <tr><td><code>role="status"</code></td><td>Politely (implicit <code>aria-live="polite"</code>)</td><td>“Saved”, “Added to basket”, “24 results”</td></tr>
+      <tr><td><code>aria-live="polite"</code></td><td>When the user pauses</td><td>The same, on an element with another role</td></tr>
+      <tr><td><code>role="alert"</code></td><td>Assertively (implicit <code>aria-live="assertive"</code>)</td><td>Errors and warnings that need action now</td></tr>
+      <tr><td><code>aria-live="assertive"</code></td><td>Interrupts what's being read</td><td>Time-sensitive or critical notices only</td></tr>
+    </tbody>
+  </table>
+  <p>A polite region waits until the user stops; an assertive one cuts in, which is why MDN reserves it for time-sensitive or critical notifications.<span class="sidenote-ref"></span><span class="sidenote"><a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Guides/Live_regions">MDN: ARIA live regions</a> and <a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-live">aria-live</a>. W3C technique <a href="https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA22">ARIA22</a> covers <code>role="status"</code> for 4.1.3.</span> Default to <code>role="status"</code>. Also, don't stack <code>role="alert"</code> and <code>aria-live</code> on the same element: MDN notes this can cause double announcements in VoiceOver on iOS.</p>
+
+  <h2>3 · The rule that silently breaks most live regions</h2>
+
+  <p><strong>The region must already be on the page before its text changes.</strong> AT watches regions it knows about. If your code inserts the live region <em>and</em> its message in one go, many screen readers never notice it. The safe pattern: render the region empty at page load, then change only its text.<span class="sidenote-ref"></span><span class="sidenote">MDN's live regions guide shows an empty region updated later. Support for regions injected on the fly varies: a <a href="https://github.com/FreedomScientific/standards-support/issues/696">JAWS issue</a> documents an injected <code>role="status"</code> that was never announced, fixed by keeping the region in the page from load.</span></p>
+
+<pre class="bad-code"><code>{message &amp;&amp; &lt;p role="status"&gt;{message}&lt;/p&gt;}     <span>// region and text arrive together</span></code></pre>
+<pre class="good-code"><code>&lt;p role="status"&gt;{message}&lt;/p&gt;                  <span>// always rendered, text changes</span></code></pre>
+
+  <p>That React bug is common enough to be an interview question on its own: “our toast works visually but VoiceOver says nothing, why?”</p>
+
+  <h2>4 · Route changes in single-page apps</h2>
+
+  <p>A full page load announces the new page's title. A client-side route change doesn't: the URL changes, the content swaps, and a screen reader user hears nothing. Gatsby ran user testing with disabled users in 2019 to compare fixes, including focusing a wrapper, focusing the new heading, and announcing through a live region.<span class="sidenote-ref"></span><span class="sidenote"><a href="https://www.gatsbyjs.com/blog/2019-07-11-user-testing-accessible-client-routing">What we learned from user testing of accessible client-side routing techniques</a>, Gatsby with Fable Tech Labs, 2019.</span> The usual answer combines two things:</p>
+  <ul>
+    <li><strong>Update <code>document.title</code></strong> for every route (<a href="0004-headings-landmarks.html">Lesson 4</a>, 2.4.2 Page Titled).</li>
+    <li><strong>Move focus</strong> to the new page's <code>&lt;h1&gt;</code> (given <code>tabindex="-1"</code>), <em>or</em> announce the new title in a polite live region.</li>
+  </ul>
+  <p>Know your framework: Next.js ships a route announcer that, on client-side navigation, announces the page's <code>document.title</code> (falling back to the <code>&lt;h1&gt;</code>, then the URL), which is one more reason to give every page a unique title.<span class="sidenote-ref"></span><span class="sidenote"><a href="https://nextjs.org/docs/architecture/accessibility">Next.js docs: Accessibility</a>, “Route Announcements”.</span></p>
+
+  <h2>5 · Fix it yourself</h2>
+
+  <p>The shop below has two silent messages: the “Added” toast and the coupon error. Make the toast a polite status and the error an alert, both rendered <em>before</em> anything is written into them. The checks click the buttons for real and look at <em>which element</em> the message lands in. Your <code>&lt;script&gt;</code> runs with <code>root</code> (the preview element) in scope.</p>
+
+  <div class="wide exercise" id="ex-live"></div>
+
+  <p class="no-print"><strong>Optional, 3 minutes:</strong> with VoiceOver on (<kbd>Cmd</kbd>+<kbd>F5</kbd>), press “Add to basket” in the preview before and after your fix, and listen.</p>
+
+  <h2>6 · Say it out loud</h2>
+
+  <p><strong>Without scrolling up</strong>, answer in about 30 seconds. Then compare.</p>
+
+  <label class="attempt-label" for="attempt">“A user adds an item to the cart and a toast appears. How do you make sure a screen reader user knows?”</label>
+  <textarea class="attempt" id="attempt" placeholder="Your answer…"></textarea>
+
+  <details class="reveal">
+    <summary>Show a model answer</summary>
+    <p>“Focus stays on the button, so the toast is silent unless it's a <strong>live region</strong>. That's <strong>4.1.3 Status Messages</strong>: status updates must reach AT without taking focus. I'd render a <code>role="status"</code> element, which is polite, <strong>empty when the page loads</strong>, and write the message into it. Adding the region and its text at the same moment is the classic bug: many screen readers miss it. In React that means always rendering <code>&lt;p role="status"&gt;{message}&lt;/p&gt;</code>, not <code>{message &amp;&amp; …}</code>. I'd keep <code>role="alert"</code> for errors that need action now, because assertive messages interrupt. And for route changes in an SPA I'd update the document title and either move focus to the new h1 or announce it, unless the framework already does, like Next.js's route announcer.”</p>
+    <p>Check yourself: did you say <em>focus doesn't move</em>, name <em>4.1.3</em>, pick <em>role="status"</em>, explain <em>render the region first</em>, and contrast <em>polite vs alert</em>? Three of five is a pass.</p>
+  </details>
+
+  <h2>7 · Quick retrieval quiz</h2>
+
+  <form class="quiz" data-quiz>
+    <fieldset>
+      <legend>1. Which role is a <em>polite</em> live region by default?</legend>
+      <label><input type="radio" name="q1" value="a"> role="alert", announced as soon as content changes</label>
+      <label><input type="radio" name="q1" value="b"> role="log", announced only once the user scrolls</label>
+      <label><input type="radio" name="q1" value="c" data-correct> role="status", announced once the user has paused</label>
+      <p class="explain"><code>status</code> is implicitly polite; <code>alert</code> is implicitly assertive.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>2. Why render a live region, empty, when the page loads?</legend>
+      <label><input type="radio" name="q2" value="a" data-correct> AT must know the region before its content changes.</label>
+      <label><input type="radio" name="q2" value="b"> Empty regions are announced louder than regions with text.</label>
+      <label><input type="radio" name="q2" value="c"> Browsers delete live regions that are created by scripts.</label>
+      <p class="explain">Regions are watched for <em>changes</em>. A region that arrives together with its text often isn't announced at all.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>3. Which message deserves <code>role="alert"</code>?</legend>
+      <label><input type="radio" name="q3" value="a"> Item added to your basket after a click</label>
+      <label><input type="radio" name="q3" value="b" data-correct> Your session ends in one minute unless renewed</label>
+      <label><input type="radio" name="q3" value="c"> Showing 24 results after the filters are applied</label>
+      <p class="explain">Only the session warning is time-sensitive and needs action now. The other two are polite <code>role="status"</code> messages.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>4. What does 4.1.3 Status Messages require?</legend>
+      <label><input type="radio" name="q4" value="a"> Every status message must move keyboard focus to itself.</label>
+      <label><input type="radio" name="q4" value="b"> Status messages must stay on screen for five seconds.</label>
+      <label><input type="radio" name="q4" value="c" data-correct> AT can present status messages without them taking focus.</label>
+      <p class="explain">Exposed through a role or property, presented without focus. Moving focus for every toast would derail keyboard users.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>5. In React, which pattern announces most reliably?</legend>
+      <label><input type="radio" name="q5" value="a" data-correct> Always render &lt;p role="status"&gt; and change its text.</label>
+      <label><input type="radio" name="q5" value="b"> Render &lt;p role="status"&gt; only once a message exists.</label>
+      <label><input type="radio" name="q5" value="c"> Show the message with an alert() each time.</label>
+      <p class="explain">The region is always in the tree; only its text changes. <code>alert()</code> is a blocking browser dialog, not a live region.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>6. After a client-side route change, what's a common accessible fix?</legend>
+      <label><input type="radio" name="q6" value="a"> Reload the whole page so the browser announces it.</label>
+      <label><input type="radio" name="q6" value="b" data-correct> Update document.title and move focus to the new h1.</label>
+      <label><input type="radio" name="q6" value="c"> Make the entire main landmark an assertive live region.</label>
+      <p class="explain">A unique title plus focus on the new heading (or a polite announcement). A giant assertive region would read the whole page at the user.</p>
+    </fieldset>
+
+    <p class="score" aria-live="polite"></p>
+  </form>
+
+  <div class="primary-source">
+    <p class="label">Read next (10 minutes)</p>
+    <p><a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Guides/Live_regions"><strong>MDN: ARIA live regions</strong></a></p>
+    <p>Read the sections on live regions and on roles with implicit live region attributes. Then read the examples in <a href="https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html">Understanding 4.1.3 Status Messages</a> to see what counts as a status message.</p>
+  </div>
+
+  <div class="ask-me">
+    <p><strong>Stuck or curious?</strong> Ask me in the chat. For example: “What do <code>aria-atomic</code> and <code>aria-relevant</code> do?”, “Should a form error be an alert or just focused?”, or “How does React Router handle route announcements?”</p>
+  </div>
+
+  <p>The compressed version lives in the <a href="../reference/live-regions.html">Live regions cheat sheet</a>, and your answer is in <a href="../reference/interview-answers.html">Interview answers</a>.</p>
+
+</main>
+
+<footer class="page-footer">
+  <nav aria-label="Lessons">
+    <a href="0010-tabs-roving-tabindex.html">← Lesson 10: Tabs and roving tabindex</a>
+    <a href="0012-color-contrast-visual.html">Next: Lesson 12, Contrast, zoom and touch →</a>
+  </nav>
+</footer>
+
+<script src="../assets/quiz.js"></script>
+<script src="../assets/exercise.js"></script>
+<script src="../assets/exercise-scripts.js"></script>
+<script>
+  const LIVE = '[aria-live], [role="status"], [role="alert"], [role="log"], output';
+  const liveKind = el => {
+    const l = el.getAttribute("aria-live"), r = el.getAttribute("role");
+    if (l) return l;
+    if (r === "alert") return "assertive";
+    if (r === "status" || r === "log" || el.tagName === "OUTPUT") return "polite";
+    return "off";
+  };
+  const describe = el => el.getAttribute("role") ? `role="${el.getAttribute("role")}"` : `aria-live="${el.getAttribute("aria-live")}"`;
+  function findText(root, re) {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = w.nextNode())) {
+      if (n.parentElement.closest("script")) continue;
+      if (re.test(n.textContent)) return n.parentElement;
+    }
+    return null;
+  }
+  const fail = (l, w) => ({ pass: false, label: l, why: w });
+
+  // Click `btn`, then check that text matching `re` landed in a live region that existed before the click.
+  function checkMessage(root, A, btn, re, what) {
+    const before = Array.from(root.querySelectorAll(LIVE));
+    btn.focus();
+    btn.click();
+    const node = findText(root, re);
+    if (!node) return { error: fail(`${what}: no message appeared`) };
+    const region = node.closest(LIVE);
+    if (!region || liveKind(region) === "off") return { error: fail(`${what}: “${node.textContent.trim()}” isn't in a live region`, "Screen reader users hear nothing: focus never moved (fails 4.1.3).") };
+    if (!before.includes(region)) return { error: fail(`${what}: the live region was created together with its message`, "Many screen readers miss it. Put the empty region in the initial markup and only change its text.") };
+    if (document.activeElement !== btn) return { error: fail(`${what}: focus moved away from the button`, "Status messages are announced without taking focus.") };
+    return { region, text: node.textContent.trim() };
+  }
+
+  A11yExercise.mount(document.getElementById("ex-live"), {
+    starter: `
+<div class="shop">
+  <button type="button" class="add-btn">Add to basket</button>
+  <p>Basket: <span class="count">0</span> items</p>
+  <div class="toast-slot"></div>
+
+  <label for="coupon">Coupon code</label>
+  <input id="coupon" value="OLD5">
+  <button type="button" class="apply-btn">Apply</button>
+  <p class="coupon-error" id="coupon-error"></p>
+</div>
+
+<script>
+  let items = 0;
+  root.querySelector('.add-btn').addEventListener('click', () => {
+    items++;
+    root.querySelector('.count').textContent = items;
+    root.querySelector('.toast-slot').innerHTML =
+      '<p aria-live="polite">Added to basket. Total: ' + items + '.</p>';
+  });
+
+  root.querySelector('.apply-btn').addEventListener('click', () => {
+    const code = root.querySelector('#coupon').value.trim();
+    root.querySelector('.coupon-error').textContent =
+      code === 'SAVE10' ? '' : 'That code has expired. Try SAVE10.';
+  });
+<\/script>`,
+    solution: `
+<div class="shop">
+  <button type="button" class="add-btn">Add to basket</button>
+  <p>Basket: <span class="count">0</span> items</p>
+  <p class="toast" role="status"></p>
+
+  <label for="coupon">Coupon code</label>
+  <input id="coupon" value="OLD5" aria-describedby="coupon-error">
+  <button type="button" class="apply-btn">Apply</button>
+  <p class="coupon-error" id="coupon-error" role="alert"></p>
+</div>
+
+<script>
+  let items = 0;
+  root.querySelector('.add-btn').addEventListener('click', () => {
+    items++;
+    root.querySelector('.count').textContent = items;
+    root.querySelector('.toast').textContent =
+      'Added to basket. Total: ' + items + '.';
+  });
+
+  root.querySelector('.apply-btn').addEventListener('click', () => {
+    const input = root.querySelector('#coupon');
+    const error = input.value.trim() === 'SAVE10' ? '' : 'That code has expired. Try SAVE10.';
+    root.querySelector('.coupon-error').textContent = error;
+    input.setAttribute('aria-invalid', error ? 'true' : 'false');
+  });
+<\/script>`,
+    checks: [
+      A11yExercise.scriptCheck,
+
+      (root, A) => {
+        const btn = Array.from(root.querySelectorAll("button")).find(b => /basket/i.test(b.textContent));
+        if (!btn) return fail("No “Add to basket” button");
+        return A.keepFocus(() => {
+          const r = checkMessage(root, A, btn, /added/i, "Basket");
+          if (r.error) return r.error;
+          return liveKind(r.region) === "assertive"
+            ? { pass: true, warn: true, label: `Basket: announced, but assertively (${describe(r.region)})`, why: "A basket update isn't urgent. Use role=\"status\" so it doesn't interrupt." }
+            : { pass: true, label: `Basket: “${r.text}” lands in a ${describe(r.region)} region that was already there; focus stays on the button` };
+        });
+      },
+
+      (root, A) => {
+        const btn = Array.from(root.querySelectorAll("button")).find(b => /apply/i.test(b.textContent));
+        const input = root.querySelector("input");
+        if (!btn || !input) return fail("No coupon field and “Apply” button");
+        return A.keepFocus(() => {
+          input.value = "OLD5";
+          const r = checkMessage(root, A, btn, /expired/i, "Coupon error");
+          if (r.error) return r.error;
+          if (liveKind(r.region) !== "assertive") return { pass: true, warn: true, label: `Coupon error: announced politely (${describe(r.region)})`, why: "Works. An error the user has to fix right now is a good fit for role=\"alert\"." };
+          const ids = (input.getAttribute("aria-describedby") || "").split(/\s+/);
+          if (!r.region.id || !ids.includes(r.region.id)) return { pass: true, warn: true, label: "Coupon error: announced as an alert, but not tied to the field", why: "Lesson 7: also add aria-describedby on the input pointing at the error, so it's read again on focus." };
+          return { pass: true, label: "Coupon error: announced as an alert and described on the field" };
+        });
+      },
+
+      (root) => {
+        const doubled = Array.from(root.querySelectorAll('[role="alert"][aria-live], [role="status"][aria-live]'));
+        return doubled.length
+          ? { pass: true, warn: true, label: "A region has both a live role and aria-live", why: "Redundant: the role already implies it, and MDN notes alert + aria-live can double-announce in VoiceOver on iOS." }
+          : { pass: true, label: "No doubled-up live region attributes" };
+      }
+    ]
+  });
+</script>
+</body>
+</html>

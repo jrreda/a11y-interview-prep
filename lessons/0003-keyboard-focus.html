@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 3 · Where is focus? · Web a11y</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+
+<a class="visually-hidden" href="#main">Skip to lesson</a>
+
+<header class="page-header">
+  <nav class="course-nav" aria-label="Course">
+    <a href="../index.html">Course home</a>
+    <a href="../reference/interview-answers.html">Interview answers</a>
+    <a href="../reference/keyboard-focus.html">Keyboard focus cheat sheet</a>
+  </nav>
+  <p class="kicker">Lesson 3 · about 25 minutes</p>
+  <h1>Where is focus?</h1>
+  <p class="subtitle">Focus order, the three tabindex values, focus you can actually see, and the skip link.</p>
+</header>
+
+<main id="main">
+
+  <div class="goal">
+    <p><strong>Your win today:</strong> look at a component and say, with WCAG numbers, why keyboard users would get lost in it, then fix its focus order, its focus ring and its missing skip link.</p>
+  </div>
+
+  <h2>0 · Warm-up from Lessons 1 and 2</h2>
+  <p>From memory first. If one feels shaky, that's your cue to reread its cheat sheet tonight.</p>
+
+  <form class="quiz" data-quiz>
+    <fieldset>
+      <legend>W1. <code>&lt;label for="q"&gt;Email&lt;/label&gt;&lt;input id="q" aria-label="Search"&gt;</code>. What is the input's accessible name?</legend>
+      <label><input type="radio" name="w1" value="a" data-correct> Search, since aria-label outranks the label element.</label>
+      <label><input type="radio" name="w1" value="b"> Email, since the label element outranks aria-label.</label>
+      <label><input type="radio" name="w1" value="c"> Both, joined together, since each source is used.</label>
+      <p class="explain">Source order: aria-labelledby, then aria-label, then native label. It also fails 2.5.3, because the visible text “Email” isn't in the name.</p>
+    </fieldset>
+    <fieldset>
+      <legend>W2. Why does a <code>&lt;div onclick&gt;</code> fail 2.1.1 Keyboard?</legend>
+      <label><input type="radio" name="w2" value="a"> Its text colour is too light for most readers.</label>
+      <label><input type="radio" name="w2" value="b"> It needs a visible label above it on screen.</label>
+      <label><input type="radio" name="w2" value="c" data-correct> It isn't focusable, so keyboard users can't reach it.</label>
+      <p class="explain">No Tab stop, no Enter or Space activation. Today is about what happens once things <em>are</em> focusable.</p>
+    </fieldset>
+    <fieldset>
+      <legend>W3. Which name is best for an icon-only close button?</legend>
+      <label><input type="radio" name="w3" value="a"> aria-label="Close button"</label>
+      <label><input type="radio" name="w3" value="b" data-correct> aria-label="Close"</label>
+      <label><input type="radio" name="w3" value="c"> aria-label="X icon"</label>
+      <p class="explain">Function, not looks, and no role word: the screen reader already says “button”.</p>
+    </fieldset>
+    <p class="score" aria-live="polite"></p>
+  </form>
+
+  <h2>1 · Focus is the keyboard user's cursor</h2>
+
+  <p>Whatever element has <strong>focus</strong> receives the keystrokes: Enter presses it, Space toggles it, typing fills it. Keyboard users, many screen reader users and people using switch devices move focus with <kbd>Tab</kbd> and <kbd>Shift</kbd>+<kbd>Tab</kbd>. So three questions decide whether they can use a page:</p>
+  <ol>
+    <li>Does focus move in an order that makes sense?</li>
+    <li>Can they <em>see</em> where it is?</li>
+    <li>Can they skip the parts they don't need?</li>
+  </ol>
+  <p>Each has its own WCAG criterion, and interviewers expect you to know all of them.</p>
+
+  <h2>2 · tabindex has three values that matter</h2>
+
+  <table>
+    <caption>What each tabindex value does</caption>
+    <thead><tr><th scope="col">Value</th><th scope="col">Effect</th><th scope="col">Use it for</th></tr></thead>
+    <tbody>
+      <tr><td><code>0</code></td><td>Adds the element to the Tab order, at its place in the DOM</td><td>A custom widget you truly can't build from a native element</td></tr>
+      <tr><td><code>-1</code></td><td>Focusable by script (<code>el.focus()</code>), but Tab skips it</td><td>Moving focus to a heading, an error summary or a dialog</td></tr>
+      <tr><td class="no">1 or more</td><td class="no">Jumps ahead of everything else on the page</td><td class="no">Nothing. Don't use it.</td></tr>
+    </tbody>
+  </table>
+
+  <p>Positive values come first in the order, before every <code>tabindex="0"</code> and native control, and every other value then has to be managed by hand.<span class="sidenote-ref"></span><span class="sidenote">web.dev, <a href="https://web.dev/learn/accessibility/focus">Learn Accessibility: Keyboard focus</a>; MDN, <a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/tabindex">tabindex</a>. Also Adrian Roselli, <a href="https://adrianroselli.com/2014/11/dont-use-tabindex-greater-than-0.html">Don't use tabindex greater than 0</a>.</span> You'll see this for yourself in section 6: the exercise starts with a <code>tabindex="2"</code>, so pressing <kbd>Tab</kbd> from the top of <em>this lesson page</em> jumps straight into the exercise, past everything above it.</p>
+
+  <h2>3 · Focus order follows the DOM, not the CSS</h2>
+
+  <p><a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html"><strong>2.4.3 Focus Order</strong></a> (Level A): focus must move in an order that keeps the meaning and operation of the page intact. W3C's rationale includes screen magnifier users, who see only a small part of the screen and depend on focus landing where they expect.</p>
+
+  <p>The trap is CSS. <code>order</code> in flexbox and grid, <code>row-reverse</code>, and absolute positioning change what you <em>see</em>, but Tab order and reading order still follow the source.<span class="sidenote-ref"></span><span class="sidenote">MDN, <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/order">order</a> (Accessibility section) and <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_flexible_box_layout/Ordering_flex_items">Ordering flex items</a>: don't reorder items that receive keyboard focus. web.dev, <a href="https://web.dev/articles/content-reordering">Content reordering</a>, recommends changing the source instead.</span> The fix is almost always: <strong>change the DOM order, not the CSS</strong>.</p>
+
+  <h2>4 · Focus you can see</h2>
+
+  <p><a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html"><strong>2.4.7 Focus Visible</strong></a> (Level AA): a keyboard user must be able to see which element has focus. The most common way to break it is one CSS line:</p>
+
+<pre class="bad-code"><code>button:focus { outline: none; }   <span>/* "the blue ring looks ugly" */</span></code></pre>
+
+<pre class="good-code"><code>button:focus-visible {
+  outline: 3px solid #1a4fd6;
+  outline-offset: 2px;
+}</code></pre>
+
+  <p><code>:focus-visible</code> is the answer to the designer's real complaint: browsers show it for keyboard focus but usually not after a mouse click, so mouse users don't see the ring and keyboard users always do.<span class="sidenote-ref"></span><span class="sidenote">W3C lists CSS <code>:focus-visible</code> among the techniques in <a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html">Understanding 2.4.7</a>. This page uses it: Tab around and watch the blue ring.</span></p>
+
+  <h3>New in WCAG 2.2: don't hide it behind a sticky header</h3>
+  <p><a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html"><strong>2.4.11 Focus Not Obscured (Minimum)</strong></a> (Level AA): the focused element can't be <em>completely</em> hidden by content you put on top of it. W3C's typical culprits: sticky headers, sticky footers and non-modal dialogs like cookie banners.<span class="sidenote-ref"></span><span class="sidenote">Failure <a href="https://www.w3.org/WAI/WCAG22/Techniques/failures/F110.html">F110</a> is exactly the sticky-header case. The stricter AAA version, 2.4.12, requires the item to be fully visible. A common CSS fix is <code>scroll-padding-top</code> equal to the header's height.</span> A 2.2 criterion is a good thing to mention in interviews: it shows your knowledge is current.</p>
+
+  <h2>5 · Let people skip the repeated parts</h2>
+
+  <p><a href="https://www.w3.org/WAI/WCAG22/Understanding/bypass-blocks.html"><strong>2.4.1 Bypass Blocks</strong></a> (Level A): there must be a way to skip blocks that repeat on every page, like a header with 30 links. The classic technique is a <strong>skip link</strong>: the first focusable element on the page, hidden until it gets focus.</p>
+
+<pre class="good-code"><code>&lt;a class="skip-link" href="#main"&gt;Skip to main content&lt;/a&gt;
+…
+&lt;main id="main"&gt;…&lt;/main&gt;</code></pre>
+
+  <p>Press <kbd>Tab</kbd> once after reloading this page to see this course's own skip link (until section 6's <code>tabindex="2"</code> gets in the way). Landmarks and headings, coming in <a href="0004-headings-landmarks.html">Lesson 4</a>, are also accepted ways to meet 2.4.1 for screen reader users, but a visible skip link helps sighted keyboard users too.</p>
+
+  <h2>6 · Fix it yourself</h2>
+
+  <p>A post editor's toolbar. It looks fine with a mouse. Before you edit anything, Tab through the preview and notice the order and which button loses its ring. Then fix <strong>four</strong> problems: the order, the jumpy tabindex, the hidden ring and the missing skip link to the editor. Hint: the existing <code>visually-hidden</code> class reveals a link when it's focused.</p>
+
+  <div class="wide exercise" id="ex-focus"></div>
+
+  <h2>7 · Say it out loud</h2>
+
+  <p><strong>Without scrolling up</strong>, answer in about 30 seconds. Then compare.</p>
+
+  <label class="attempt-label" for="attempt">“Our designer wants to remove the focus outline because it looks ugly. What do you tell them?”</label>
+  <textarea class="attempt" id="attempt" placeholder="Your answer…"></textarea>
+
+  <details class="reveal">
+    <summary>Show a model answer</summary>
+    <p>“The outline is the keyboard user's cursor: without it, people using a keyboard, a switch device or a magnifier can't tell where they are. Removing it fails <strong>2.4.7 Focus Visible</strong>, Level AA. But the complaint is fair, so I'd do two things: restyle it to fit the brand, with good contrast, and use <strong><code>:focus-visible</code></strong>, so it shows for keyboard users but usually not after a mouse click. While we're at it I'd check two related things: that a sticky header never covers the focused element, which is <strong>2.4.11</strong>, new in WCAG 2.2, and that the <strong>Tab order matches the visual order</strong>, which means no CSS reordering of focusable items and no positive tabindex (2.4.3).”</p>
+    <p>Check yourself: did you say <em>who needs it</em>, <em>2.4.7</em>, <em>:focus-visible as the compromise</em>, <em>2.4.11</em>, and <em>order / tabindex</em>? Three of five is a pass.</p>
+  </details>
+
+  <h2>8 · Quick retrieval quiz</h2>
+
+  <form class="quiz" data-quiz>
+    <fieldset>
+      <legend>1. What does <code>tabindex="-1"</code> do on a heading?</legend>
+      <label><input type="radio" name="q1" value="a"> Hides the heading from screen readers and keyboard users.</label>
+      <label><input type="radio" name="q1" value="b" data-correct> Lets script focus it, but Tab will skip it.</label>
+      <label><input type="radio" name="q1" value="c"> Puts the heading first in the page's Tab order.</label>
+      <p class="explain">Useful for moving focus programmatically, for example to an error summary or a new page's heading, without adding a Tab stop.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>2. Why should you never use <code>tabindex="5"</code>?</legend>
+      <label><input type="radio" name="q2" value="a" data-correct> It jumps ahead of every element in DOM order.</label>
+      <label><input type="radio" name="q2" value="b"> It hides the element's focus ring in most browsers.</label>
+      <label><input type="radio" name="q2" value="c"> It removes the element from the accessibility tree completely.</label>
+      <p class="explain">Positive values come before all others, page-wide. The order stops matching the layout and becomes a maintenance trap.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>3. A flex row uses <code>order: -1</code> to show “Discard” first. Which criterion is at risk?</legend>
+      <label><input type="radio" name="q3" value="a"> 1.4.3 Contrast (Minimum), Level AA</label>
+      <label><input type="radio" name="q3" value="b"> 2.4.7 Focus Visible, Level AA</label>
+      <label><input type="radio" name="q3" value="c" data-correct> 2.4.3 Focus Order, Level A</label>
+      <p class="explain">The button looks first but is reached last. Move it in the DOM instead.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>4. What's the best way to stop the focus ring appearing after a mouse click?</legend>
+      <label><input type="radio" name="q4" value="a"> Set outline: none on every button in the stylesheet.</label>
+      <label><input type="radio" name="q4" value="b"> Blur the element in a mousedown handler on click.</label>
+      <label><input type="radio" name="q4" value="c" data-correct> Style the ring using :focus-visible instead of plain :focus.</label>
+      <p class="explain">Browsers apply <code>:focus-visible</code> when focus should be shown, typically for keyboard focus. The other two options break things for keyboard users.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>5. A sticky header completely covers the link that has focus. Which criterion fails?</legend>
+      <label><input type="radio" name="q5" value="a" data-correct> 2.4.11 Focus Not Obscured</label>
+      <label><input type="radio" name="q5" value="b"> 2.4.6 Headings and Labels</label>
+      <label><input type="radio" name="q5" value="c"> 1.3.1 Info and Relationships</label>
+      <p class="explain">2.4.11 (Minimum), Level AA, new in WCAG 2.2. Partially covered passes the minimum; the AAA version, 2.4.12, wants it fully visible.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>6. What does a skip link do?</legend>
+      <label><input type="radio" name="q6" value="a"> It hides the navigation from screen reader users entirely.</label>
+      <label><input type="radio" name="q6" value="b" data-correct> It lets keyboard users jump past repeated blocks quickly.</label>
+      <label><input type="radio" name="q6" value="c"> It moves focus to the footer when pressing Escape.</label>
+      <p class="explain">It's the classic technique for 2.4.1 Bypass Blocks: the first focusable element, pointing at the main content.</p>
+    </fieldset>
+
+    <p class="score" aria-live="polite"></p>
+  </form>
+
+  <div class="primary-source">
+    <p class="label">Read next (10–15 minutes)</p>
+    <p><a href="https://web.dev/learn/accessibility/focus"><strong>web.dev, Learn Accessibility: Keyboard focus</strong></a></p>
+    <p>Covers focus order, tabindex, focus indicators and skip links, with live examples. Then skim W3C's <a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html">Understanding 2.4.11</a> for the new 2.2 criterion.</p>
+  </div>
+
+  <div class="ask-me">
+    <p><strong>Stuck or curious?</strong> Ask me in the chat. For example: “When should focus move automatically?”, “How do skip links work in a React app with client-side routing?”, or “What's 2.4.13 Focus Appearance?”</p>
+  </div>
+
+  <p>The compressed version lives in the <a href="../reference/keyboard-focus.html">Keyboard focus cheat sheet</a>, and your answer is in <a href="../reference/interview-answers.html">Interview answers</a>.</p>
+
+</main>
+
+<footer class="page-footer">
+  <nav aria-label="Lessons">
+    <a href="0002-every-control-needs-a-name.html">← Lesson 2: Every control needs a name</a>
+    <a href="0004-headings-landmarks.html">Next: Lesson 4, Page structure →</a>
+  </nav>
+</footer>
+
+<script src="../assets/quiz.js"></script>
+<script src="../assets/exercise.js"></script>
+<script>
+  const styleOf = el => (el.getAttribute("style") || "");
+  const focusables = (root, A) => Array.from(root.querySelectorAll("a[href], button, input, select, textarea, [tabindex]")).filter(A.isFocusable);
+
+  A11yExercise.mount(document.getElementById("ex-focus"), {
+    starter: `
+<div class="toolbar">
+  <button type="button" tabindex="2" onclick="publishPost()">Publish</button>
+  <button type="button" onclick="saveDraftCopy()" style="outline: none">Save draft</button>
+  <button type="button" onclick="discardPost()" style="order: -1">Discard</button>
+</div>
+<div id="post-editor">
+  <label for="post-title">Title</label>
+  <input id="post-title" type="text">
+</div>`,
+    solution: `
+<a class="visually-hidden" href="#post-editor">Skip to editor</a>
+<div class="toolbar">
+  <button type="button" onclick="discardPost()">Discard</button>
+  <button type="button" onclick="publishPost()">Publish</button>
+  <button type="button" onclick="saveDraftCopy()">Save draft</button>
+</div>
+<div id="post-editor">
+  <label for="post-title">Title</label>
+  <input id="post-title" type="text">
+</div>`,
+    globals: { publishPost() {}, saveDraftCopy() {}, discardPost() {} },
+    checks: [
+      (root) => {
+        const n = root.querySelectorAll("button").length;
+        return { pass: n === 3, label: `Toolbar has ${n} button${n === 1 ? "" : "s"} (expected 3: Discard, Publish, Save draft)` };
+      },
+      (root) => {
+        const pos = Array.from(root.querySelectorAll("[tabindex]")).filter(e => parseInt(e.getAttribute("tabindex"), 10) > 0);
+        return pos.length
+          ? { pass: false, label: `Positive tabindex on “${pos[0].textContent.trim()}”`, why: "It jumps ahead of everything on the page, even this lesson's own links. Remove it; DOM order should decide (2.4.3)." }
+          : { pass: true, label: "No positive tabindex" };
+      },
+      (root) => {
+        const moved = Array.from(root.querySelectorAll("*")).filter(e => /(^|;)\s*order\s*:|-reverse/i.test(styleOf(e)));
+        return moved.length
+          ? { pass: false, label: `CSS reorders “${moved[0].textContent.trim()}”`, why: "It looks first but is reached last. Move it in the DOM and delete the CSS order (2.4.3 Focus Order)." }
+          : { pass: true, label: "Visual order and DOM order match" };
+      },
+      (root) => {
+        const hidden = Array.from(root.querySelectorAll("*")).filter(e => /outline\s*:\s*(none|0)\b/i.test(styleOf(e)));
+        return hidden.length
+          ? { pass: false, label: `Focus ring removed on “${hidden[0].textContent.trim()}”`, why: "Keyboard users can't see where they are. Fails 2.4.7 Focus Visible. Delete it, or restyle with :focus-visible." }
+          : { pass: true, label: "Every control keeps a visible focus ring" };
+      },
+      (root, A) => {
+        const first = focusables(root, A)[0];
+        const href = first && first.tagName === "A" ? first.getAttribute("href") : "";
+        if (!href || !href.startsWith("#")) return { pass: false, label: "No skip link as the first focusable element",
+          why: "Add <a href=\"#post-editor\"> before the toolbar, so keyboard users can jump past it (2.4.1 Bypass Blocks)." };
+        const target = href.length > 1 && root.querySelector("#" + CSS.escape(href.slice(1)));
+        if (!target) return { pass: false, label: `Skip link points at ${href}, which doesn't exist here`, why: "The target id must exist. The editor's wrapper is #post-editor." };
+        const name = A.accessibleName(first);
+        return name
+          ? { pass: true, label: `Skip link “${name}” jumps to ${href}` }
+          : { pass: false, label: "Skip link has no accessible name", why: "Give it text like “Skip to editor”." };
+      }
+    ]
+  });
+</script>
+</body>
+</html>

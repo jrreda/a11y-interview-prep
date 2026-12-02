@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 6 · Images and alt text · Web a11y</title>
+<link rel="stylesheet" href="../assets/course.css">
+<style>
+  /* Lesson-only: image placeholders inside the exercise preview */
+  #ex-images .preview img, #ex-images .preview svg { display: inline-block; vertical-align: middle; margin: 0.25rem 0.4rem 0.25rem 0; }
+  #ex-images .preview figure { margin: 0.5rem 0 0; }
+  #ex-images .preview figcaption { font-size: 0.8rem; color: var(--muted); }
+  #ex-images .preview header { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
+</style>
+</head>
+<body>
+
+<a class="visually-hidden" href="#main">Skip to lesson</a>
+
+<header class="page-header">
+  <nav class="course-nav" aria-label="Course">
+    <a href="../index.html">Course home</a>
+    <a href="../reference/interview-answers.html">Interview answers</a>
+    <a href="../reference/alt-text.html">Alt text cheat sheet</a>
+  </nav>
+  <p class="kicker">Lesson 6 · about 25 minutes</p>
+  <h1>Images and alt text</h1>
+  <p class="subtitle">You already know “add alt text”. Interviews test whether you know <em>which</em> alt text, including when the right answer is none.</p>
+</header>
+
+<main id="main">
+
+  <div class="goal">
+    <p><strong>Your win today:</strong> classify any image as informative, decorative, functional, text or complex, write the right alternative for each (including inline SVG), and explain the difference between a missing and an empty <code>alt</code>.</p>
+  </div>
+
+  <h2>0 · Warm-up from earlier lessons</h2>
+  <p>From memory, mixed on purpose. Switching between topics is harder than reviewing one, and that's what makes it stick.</p>
+
+  <form class="quiz" data-quiz>
+    <fieldset>
+      <legend>W1. Which name source does the browser check <em>first</em>?</legend>
+      <label><input type="radio" name="w1" value="a"> aria-label attribute</label>
+      <label><input type="radio" name="w1" value="b" data-correct> aria-labelledby attribute</label>
+      <label><input type="radio" name="w1" value="c"> &lt;label&gt; element</label>
+      <p class="explain">Lesson 2's ladder: aria-labelledby, aria-label, native (label, alt), content, then title/placeholder fallback.</p>
+    </fieldset>
+    <fieldset>
+      <legend>W2. What does <code>tabindex="-1"</code> do to an element?</legend>
+      <label><input type="radio" name="w2" value="a"> Adds it last in the Tab order.</label>
+      <label><input type="radio" name="w2" value="b" data-correct> Makes it focusable by script, not Tab.</label>
+      <label><input type="radio" name="w2" value="c"> Removes it from the accessibility tree.</label>
+      <p class="explain">Lesson 3: <code>-1</code> means “focusable with <code>.focus()</code>, but skipped by Tab”. Handy for headings or error summaries you move focus to.</p>
+    </fieldset>
+    <fieldset>
+      <legend>W3. Which keys must activate a button?</legend>
+      <label><input type="radio" name="w3" value="a" data-correct> Enter and Space</label>
+      <label><input type="radio" name="w3" value="b"> Enter and Escape</label>
+      <label><input type="radio" name="w3" value="c"> Space and Tab</label>
+      <p class="explain">Lesson 1: the APG Button pattern requires both. A native <code>&lt;button&gt;</code> gives you both for free.</p>
+    </fieldset>
+    <p class="score" aria-live="polite"></p>
+  </form>
+
+  <h2>1 · What alt text is for</h2>
+
+  <p>A screen reader reads the <code>alt</code> text <em>in place of</em> the image. For an <code>&lt;img&gt;</code>, <code>alt</code> is the native source of its <strong>accessible name</strong> (row 3 of Lesson 2's ladder). The requirement is <a href="https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html"><strong>1.1.1 Non-text Content</strong></a>, Level A: non-text content needs a text alternative that serves the same purpose.</p>
+
+  <p>It's still the second most common failure on the web: missing alt text was detected on more than half of the million home pages WebAIM scanned in 2025.<span class="sidenote-ref"></span><span class="sidenote"><a href="https://webaim.org/projects/million/2025">The WebAIM Million 2025</a>, list of most common detected errors.</span> So the interview question is rarely “do you add alt?”. It's “what do you write, and why?”</p>
+
+  <h2>2 · Five kinds of image, five answers</h2>
+
+  <p>The key question is <strong>what job is the image doing on this page?</strong> The same photo can need different alt text in different places. The W3C's decision tree boils down to this:<span class="sidenote-ref"></span><span class="sidenote">W3C WAI, <a href="https://www.w3.org/WAI/tutorials/images/decision-tree/">An alt Decision Tree</a>, part of the <a href="https://www.w3.org/WAI/tutorials/images/">Images Tutorial</a>. W3C notes the tree doesn't cover every case.</span></p>
+
+  <table>
+    <caption>Image type → what goes in <code>alt</code></caption>
+    <thead><tr><th scope="col">Type</th><th scope="col">Job</th><th scope="col">Alternative</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Informative</strong></td><td>Conveys information (photo, illustration)</td><td>A short description of the <em>meaning</em> in context: <code>alt="Chef plating fresh pasta"</code></td></tr>
+      <tr><td><strong>Decorative</strong></td><td>Visual styling only</td><td><code>alt=""</code> (empty, not missing), or a CSS background</td></tr>
+      <tr><td><strong>Functional</strong></td><td>The only content of a link or button</td><td>The <em>action or destination</em>, not the picture: <code>alt="Search"</code>, <code>alt="Chef's Table home"</code></td></tr>
+      <tr><td><strong>Image of text</strong></td><td>Shows words</td><td>The same words. Better: use real text instead</td></tr>
+      <tr><td><strong>Complex</strong></td><td>Chart, graph, diagram</td><td>Short <code>alt</code> saying what it is, plus the full data as text nearby</td></tr>
+    </tbody>
+  </table>
+
+  <p>Two of these have their own criteria. Images of text fall under <a href="https://www.w3.org/WAI/WCAG22/Understanding/images-of-text.html">1.4.5 Images of Text</a> (Level AA): use real text unless the presentation is essential, as with a logo. Decorative images can live in CSS: W3C technique <a href="https://www.w3.org/WAI/WCAG22/Techniques/css/C9">C9</a> covers it, and failure <a href="https://www.w3.org/WAI/WCAG21/Techniques/failures/F3">F3</a> warns never to use CSS for images that carry information.</p>
+
+  <h3>Missing alt is not the same as empty alt</h3>
+<pre class="good-code"><code>&lt;img src="flourish.svg" alt=""&gt;      <span>&lt;!-- "skip me": not announced --&gt;</span></code></pre>
+<pre class="bad-code"><code>&lt;img src="flourish.svg"&gt;             <span>&lt;!-- no alt: AT may read the file name --&gt;</span></code></pre>
+  <p>An empty <code>alt</code> is a deliberate statement: this image adds nothing. No <code>alt</code> at all leaves the AT guessing, and some screen readers fall back to reading the file name.<span class="sidenote-ref"></span><span class="sidenote">WebAIM, <a href="https://webaim.org/techniques/alttext/">Alternative Text</a>.</span></p>
+
+  <h2>3 · Writing it well</h2>
+  <ul>
+    <li><strong>Don't say “image of”.</strong> The screen reader already announces it as an image, so “image of a corgi” can come out as “image of a corgi, image”.<span class="sidenote-ref"></span><span class="sidenote">WebAIM, <a href="https://webaim.org/techniques/alttext/">Alternative Text</a>; the corgi example is from <a href="https://www.kb.indiana.edu/d/arwg">Indiana University's guide</a>.</span></li>
+    <li><strong>Context decides.</strong> A photo of a chef on a recipe page and the same photo on the chef's profile page carry different information.</li>
+    <li><strong>Keep it short.</strong> If you need a paragraph, it's a complex image: put the long version on the page, for example in a <code>&lt;figcaption&gt;</code>.</li>
+    <li><strong>No file names, no “logo.png”.</strong> If an image in a link has a useless alt, the <em>link</em> has a useless accessible name.</li>
+  </ul>
+
+  <h2>4 · Icons and inline SVG</h2>
+  <p>You met the decorative case in Lesson 2: an icon inside a button that already has a name gets <code>aria-hidden="true"</code>. An <em>informative</em> inline <code>&lt;svg&gt;</code> is different. It needs a role and an accessible name:</p>
+
+<pre class="good-code"><code>&lt;svg role="img" aria-label="Rated 4 out of 5" viewBox="0 0 80 16"&gt;…&lt;/svg&gt;</code></pre>
+
+  <p>Why <code>aria-label</code> and not just an SVG <code>&lt;title&gt;</code>? The W3C's own test rule notes that support for SVG <code>&lt;title&gt;</code> across browsers and AT is inconsistent, while <code>role="img"</code> with an ARIA name is better supported.<span class="sidenote-ref"></span><span class="sidenote">W3C ACT rule <a href="https://www.w3.org/WAI/standards-guidelines/act/rules/7d6734/2022-06-23/">SVG element with explicit role has non-empty accessible name</a>.</span> It's the same lesson as Lesson 2's rule 1: test, don't assume.</p>
+
+  <h2>5 · Fix it yourself</h2>
+
+  <p>A recipe page header with <strong>six</strong> images, each a different type. The HTML comments are the designer's notes on what each image is for. Keep the <code>data-img</code> attributes so the checks can find each image.</p>
+
+  <div class="wide exercise" id="ex-images"></div>
+
+  <h2>6 · Say it out loud</h2>
+
+  <p><strong>Without scrolling up</strong>, answer in about 30 seconds. Then compare.</p>
+
+  <label class="attempt-label" for="attempt">“How do you decide what alt text to write for an image?”</label>
+  <textarea class="attempt" id="attempt" placeholder="Your answer…"></textarea>
+
+  <details class="reveal">
+    <summary>Show a model answer</summary>
+    <p>“I start from the image's <strong>job on the page</strong>, not what it looks like. <strong>Informative</strong> images get a short description of what they mean in that context. <strong>Decorative</strong> ones get an empty <code>alt=""</code>, which tells assistive technology to skip them, and that's different from leaving <code>alt</code> off, where a screen reader might read the file name. <strong>Functional</strong> images, like an icon that's the only content of a link or button, describe the action: ‘Search’, not ‘magnifying glass’. <strong>Complex</strong> images like charts get a short alt plus the data as real text nearby. I never write ‘image of’, because the screen reader already says it's an image. For inline SVG I use <code>role="img"</code> with an <code>aria-label</code>, or <code>aria-hidden</code> if it's decorative. That's all <strong>1.1.1 Non-text Content</strong>, Level A.”</p>
+    <p>Check yourself: did you say <em>job not look</em>, <em>empty vs missing</em>, <em>functional = action</em>, <em>complex = long description</em>, and <em>1.1.1</em>? Three of five is a pass.</p>
+  </details>
+
+  <h2>7 · Quick retrieval quiz</h2>
+
+  <form class="quiz" data-quiz>
+    <fieldset>
+      <legend>1. A decorative flourish separates two sections of an article. What's the right markup?</legend>
+      <label><input type="radio" name="q1" value="a"> Leave out the alt attribute on the image completely.</label>
+      <label><input type="radio" name="q1" value="b"> Describe it briefly so users know a swirl exists.</label>
+      <label><input type="radio" name="q1" value="c" data-correct> Use an empty alt attribute so readers skip it.</label>
+      <p class="explain"><code>alt=""</code> says “ignore me”. A missing <code>alt</code> may get the file name read out. Describing decoration just adds noise.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>2. A magnifying-glass image is the only content of a search button. Which alt is best?</legend>
+      <label><input type="radio" name="q2" value="a" data-correct> alt="Search products"</label>
+      <label><input type="radio" name="q2" value="b"> alt="Magnifying glass"</label>
+      <label><input type="radio" name="q2" value="c"> alt="Search icon"</label>
+      <p class="explain">A functional image describes the action. “Icon” describes the look and repeats what the screen reader already conveys.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>3. What's wrong with <code>alt="Image of a chef plating pasta"</code>?</legend>
+      <label><input type="radio" name="q3" value="a"> It is too short to describe the photo.</label>
+      <label><input type="radio" name="q3" value="b" data-correct> Screen readers already say image, so it repeats.</label>
+      <label><input type="radio" name="q3" value="c"> Alt text must never mention people in photos.</label>
+      <p class="explain">The screen reader announces it as an image, so “Image of” is announced twice. Just write “Chef plating pasta”.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>4. A bar chart shows quarterly sales. What's the best approach?</legend>
+      <label><input type="radio" name="q4" value="a"> Put every data point inside the alt attribute.</label>
+      <label><input type="radio" name="q4" value="b" data-correct> Short alt, plus the data nearby as text.</label>
+      <label><input type="radio" name="q4" value="c"> Use alt="" because charts are only visual decoration.</label>
+      <p class="explain">Complex images: a short alt says what it is; a caption, table or linked page carries the full data, which helps sighted users too.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>5. An inline <code>&lt;svg&gt;</code> shows a rating of 4 out of 5 stars, with no text next to it. What do you add?</legend>
+      <label><input type="radio" name="q5" value="a"> Add aria-hidden so the stars are not announced.</label>
+      <label><input type="radio" name="q5" value="b"> Rely only on a title element inside it.</label>
+      <label><input type="radio" name="q5" value="c" data-correct> Add role img plus aria-label stating the rating.</label>
+      <p class="explain">It's informative, so it can't be hidden. <code>role="img"</code> plus <code>aria-label</code> is the better-supported way to name it; <code>&lt;title&gt;</code> alone is inconsistent.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>6. Which success criterion requires text alternatives for images?</legend>
+      <label><input type="radio" name="q6" value="a" data-correct> 1.1.1 Non-text Content, Level A</label>
+      <label><input type="radio" name="q6" value="b"> 1.4.11 Non-text Contrast, Level AA</label>
+      <label><input type="radio" name="q6" value="c"> 2.4.4 Link Purpose, Level A</label>
+      <p class="explain">1.1.1 is the very first success criterion in WCAG. 1.4.11 is about the contrast of UI parts and graphics, which is Lesson 12.</p>
+    </fieldset>
+
+    <p class="score" aria-live="polite"></p>
+  </form>
+
+  <div class="primary-source">
+    <p class="label">Read next (10–15 minutes)</p>
+    <p><a href="https://www.w3.org/WAI/tutorials/images/"><strong>W3C WAI: Images Tutorial</strong></a></p>
+    <p>One page per image type, with worked examples. Start with the <a href="https://www.w3.org/WAI/tutorials/images/decision-tree/">alt decision tree</a>, then read “Functional images” and “Complex images”, the two that interviewers ask about most.</p>
+  </div>
+
+  <div class="ask-me">
+    <p><strong>Stuck or curious?</strong> Ask me in the chat. For example: “What about images in React with <code>next/image</code>?”, “How do I describe a meme?”, or “Should a logo say ‘logo’?”</p>
+  </div>
+
+  <p>The compressed version lives in the <a href="../reference/alt-text.html">Alt text cheat sheet</a>, and your answer is in <a href="../reference/interview-answers.html">Interview answers</a>.</p>
+
+</main>
+
+<footer class="page-footer">
+  <nav aria-label="Lessons">
+    <a href="0005-voiceover-testing.html">← Lesson 5: Testing with VoiceOver</a>
+    <a href="0007-forms-errors.html">Next: Lesson 7, Forms that explain themselves →</a>
+  </nav>
+</footer>
+
+<script src="../assets/quiz.js"></script>
+<script src="../assets/exercise.js"></script>
+<script>
+  // Placeholder images live in assets/img (paths are relative to this lesson page).
+  const LOGO = "../assets/img/recipe-logo.svg";
+  const ICON = "../assets/img/search-icon.svg";
+  const PHOTO = "../assets/img/chef-photo.svg";
+  const DIVIDER = "../assets/img/flourish.svg";
+  const CHART = "../assets/img/time-chart.svg";
+  const STARS = '<path id="star" d="M8 1l2 5h5l-4 3 2 5-5-3-5 3 2-5-4-3h5z" fill="#b5651d"/><use href="#star" x="16"/><use href="#star" x="32"/><use href="#star" x="48"/><use href="#star" x="64" opacity="0.25"/>';
+
+  const img = (root, k) => root.querySelector(`[data-img="${k}"]`);
+  const FILE = /\.(png|jpe?g|gif|svg|webp)\b/i;
+  const IMAGE_OF = /^(an? )?(image|picture|photo|graphic|icon) of\b/i;
+
+  A11yExercise.mount(document.getElementById("ex-images"), {
+    starter: `
+<header>
+  <!-- Logo: links to the home page of "Chef's Table" -->
+  <a href="#home"><img data-img="logo" src="${LOGO}" alt="logo.png" width="120" height="32"></a>
+
+  <!-- Opens site search -->
+  <button type="button" onclick="openRecipeSearch()"><img data-img="search" src="${ICON}" alt="magnifying glass icon" width="16" height="16"></button>
+</header>
+
+<!-- Photo: a chef plating the pasta from this recipe -->
+<img data-img="photo" src="${PHOTO}" alt="Image of a chef plating pasta" width="160" height="90">
+
+<!-- Decorative flourish, nothing to say -->
+<img data-img="divider" src="${DIVIDER}" width="160" height="8">
+
+<!-- Shows the recipe is rated 4 out of 5 -->
+<svg data-img="rating" width="80" height="16" viewBox="0 0 80 16">${STARS}</svg>
+
+<figure>
+  <!-- Chart of the recipe's time: prep 10 min, cook 25 min, rest 5 min -->
+  <img data-img="chart" src="${CHART}" width="160" height="80">
+</figure>`,
+    solution: `
+<header>
+  <a href="#home"><img data-img="logo" src="${LOGO}" alt="Chef's Table home" width="120" height="32"></a>
+  <button type="button" onclick="openRecipeSearch()"><img data-img="search" src="${ICON}" alt="Search recipes" width="16" height="16"></button>
+</header>
+
+<img data-img="photo" src="${PHOTO}" alt="Chef plating the finished pasta" width="160" height="90">
+
+<img data-img="divider" src="${DIVIDER}" alt="" width="160" height="8">
+
+<svg data-img="rating" role="img" aria-label="Rated 4 out of 5" width="80" height="16" viewBox="0 0 80 16">${STARS}</svg>
+
+<figure>
+  <img data-img="chart" src="${CHART}" alt="Bar chart of recipe time, 40 minutes in total" width="160" height="80">
+  <figcaption>Prep 10 min, cook 25 min, rest 5 min.</figcaption>
+</figure>`,
+    globals: { openRecipeSearch() {} },
+    checks: [
+      (root, A) => {
+        const el = img(root, "logo");
+        const link = el && el.closest("a");
+        if (!link) return { pass: false, label: "Logo link: not found (keep data-img=\"logo\" inside the link)" };
+        const name = A.accessibleName(link);
+        if (!name) return { pass: false, label: "Logo link: accessible name is empty" };
+        if (FILE.test(name)) return { pass: false, label: `Logo link: name is a file name, “${name}”`, why: "The image is the link's only content, so its alt IS the link's name. Describe the destination." };
+        if (!/chef|home/i.test(name)) return { pass: false, label: `Logo link: name “${name}” doesn't say where it goes`, why: "Functional image: name the destination, e.g. the site name or “… home”." };
+        return { pass: true, label: `Logo link: name “${name}” describes the destination` };
+      },
+      (root, A) => {
+        const el = img(root, "search");
+        const btn = el && el.closest("button");
+        if (!btn) return { pass: false, label: "Search button: not found" };
+        const name = A.accessibleName(btn);
+        if (!/search/i.test(name)) return { pass: false, label: `Search button: name “${name || "(empty)"}” doesn't say what it does`, why: "Functional image: describe the action (“Search recipes”), not the picture." };
+        if (/icon|magnif|glass/i.test(name)) return { pass: false, label: `Search button: name “${name}” still describes the picture`, why: "Drop “magnifying glass” and “icon”. Describe the function only." };
+        return { pass: true, label: `Search button: name “${name}”` };
+      },
+      (root) => {
+        const el = img(root, "photo");
+        if (!el) return { pass: false, label: "Photo: not found" };
+        const alt = (el.getAttribute("alt") || "").trim();
+        if (!alt) return { pass: false, label: "Photo: alt is missing or empty", why: "This photo is informative: it shows the finished dish. It needs a short description." };
+        if (IMAGE_OF.test(alt)) return { pass: false, label: `Photo: alt starts with “${alt.match(IMAGE_OF)[0]}”`, why: "The screen reader already says it's an image. Start with the content." };
+        return { pass: true, label: `Photo: alt “${alt}”` };
+      },
+      (root) => {
+        const el = img(root, "divider");
+        if (!el) return { pass: false, label: "Divider: not found" };
+        if (el.getAttribute("aria-hidden") === "true") return { pass: true, warn: true, label: "Divider: hidden with aria-hidden", why: "Works, but alt=\"\" is the native way to mark an <img> decorative." };
+        if (!el.hasAttribute("alt")) return { pass: false, label: "Divider: alt attribute is missing", why: "Missing ≠ empty. Without alt, some screen readers read the file name. Add alt=\"\"." };
+        const alt = el.getAttribute("alt").trim();
+        if (alt) return { pass: false, label: `Divider: alt “${alt}” describes decoration`, why: "Decorative images get alt=\"\" so assistive technology skips them." };
+        return { pass: true, label: "Divider: alt=\"\" so it's skipped" };
+      },
+      (root, A) => {
+        const el = img(root, "rating");
+        if (!el) return { pass: false, label: "Rating SVG: not found" };
+        if (el.getAttribute("aria-hidden") === "true") return { pass: false, label: "Rating SVG: hidden with aria-hidden", why: "The rating is information, with no text next to it. Hiding it removes the information." };
+        if (el.getAttribute("role") !== "img") return { pass: false, label: `Rating SVG: role is “${A.role(el)}”, not img`, why: "Add role=\"img\" so it's exposed as one image, not a pile of shapes." };
+        const name = A.accessibleName(el);
+        if (!/4/.test(name) || !/5/.test(name)) return { pass: false, label: `Rating SVG: name “${name || "(empty)"}” doesn't state the rating`, why: "Add aria-label=\"Rated 4 out of 5\"." };
+        return { pass: true, label: `Rating SVG: role img, name “${name}”` };
+      },
+      (root) => {
+        const el = img(root, "chart");
+        if (!el) return { pass: false, label: "Chart: not found" };
+        const alt = (el.getAttribute("alt") || "").trim();
+        if (!alt) return { pass: false, label: "Chart: alt is missing or empty", why: "Give it a short alt saying what the chart is." };
+        const cap = el.closest("figure") && el.closest("figure").querySelector("figcaption");
+        const ids = (el.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+        const desc = [cap ? cap.textContent : "", ...ids.map(id => (document.getElementById(id) || {}).textContent || "")].join(" ");
+        if (!(/10/.test(desc) && /25/.test(desc))) return { pass: false, label: "Chart: the data isn't available as text", why: "Complex image: put prep, cook and rest times in a <figcaption> (or text linked with aria-describedby)." };
+        if (alt.length > 150) return { pass: true, warn: true, label: "Chart: alt is long", why: "Keep the alt short; the caption already carries the data." };
+        return { pass: true, label: `Chart: short alt “${alt}” plus the data as text` };
+      }
+    ]
+  });
+</script>
+</body>
+</html>

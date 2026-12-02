@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 14 · Capstone: mock interview · Web a11y</title>
+<link rel="stylesheet" href="../assets/course.css">
+<style>
+  .audit { border: 1px solid var(--rule); border-radius: 6px; background: #fff; padding: 1rem 1.2rem; margin: 1.5rem 0; }
+  .audit h3 { margin-top: 0; font-family: var(--sans); font-size: 1rem; }
+  .audit pre { margin: 0.6rem 0; }
+  .audit-bar { display: flex; gap: 0.8rem; align-items: center; flex-wrap: wrap; font-family: var(--sans); font-size: 0.85rem; }
+  .audit-bar .clock { font: 700 1.1rem var(--mono); min-width: 3.5rem; }
+  .audit-bar .clock.done { color: var(--bad); }
+  .audit textarea { width: 100%; min-height: 4.5rem; margin-top: 0.4rem; padding: 0.6rem; font: 0.9rem var(--serif); border: 1px solid var(--rule); border-radius: 4px; color: var(--ink); background: #fff; }
+  .key { list-style: none; padding: 0; margin: 0.4rem 0 0; }
+  .key li { font-family: var(--sans); font-size: 0.85rem; margin: 0.35rem 0; }
+  .key label { display: flex; gap: 0.5rem; align-items: baseline; cursor: pointer; }
+  .tally { font-family: var(--sans); font-weight: 600; }
+  .lightning details { border-bottom: 1px solid var(--rule); padding: 0.5rem 0; }
+  .lightning summary { cursor: pointer; font-weight: 600; }
+  .lightning details p { margin: 0.4rem 0 0.2rem; font-size: 0.95rem; }
+  .rehearse { list-style: none; padding: 0; }
+  .rehearse li { font-family: var(--sans); font-size: 0.9rem; margin: 0.4rem 0; }
+  .rehearse label { display: flex; gap: 0.5rem; align-items: baseline; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<a class="visually-hidden" href="#main">Skip to lesson</a>
+
+<header class="page-header">
+  <nav class="course-nav" aria-label="Course">
+    <a href="../index.html">Course home</a>
+    <a href="../reference/interview-answers.html">Interview answers</a>
+    <a href="../reference/wcag-map.html">WCAG map</a>
+  </nav>
+  <p class="kicker">Lesson 14 · about 30 minutes</p>
+  <h1>Capstone: mock interview</h1>
+  <p class="subtitle">Everything from the course, mixed together and against the clock, the way an interview actually feels.</p>
+</header>
+
+<main id="main">
+
+  <div class="goal">
+    <p><strong>Your win today:</strong> audit six snippets out loud under time pressure, naming who's blocked, the criterion and the fix, and give a confident answer to “why should we care about accessibility?”</p>
+  </div>
+
+  <h2>0 · Warm-up</h2>
+  <p>From memory, one question each from three lessons.</p>
+
+  <form class="quiz" data-quiz>
+    <fieldset>
+      <legend>W1. How do screen reader users often skim a page?</legend>
+      <label><input type="radio" name="w1" value="a" data-correct> By jumping from heading to heading and landmark</label>
+      <label><input type="radio" name="w1" value="b"> By reading every word from top to bottom</label>
+      <label><input type="radio" name="w1" value="c"> By tabbing through every link on the page</label>
+      <p class="explain">Lesson 4: headings and landmarks are the page's navigation for screen reader users, which is why they must be real elements.</p>
+    </fieldset>
+    <fieldset>
+      <legend>W2. How do you connect an error message to its input?</legend>
+      <label><input type="radio" name="w2" value="a"> Put the message in the input's placeholder text</label>
+      <label><input type="radio" name="w2" value="b"> Turn the border red and show an icon</label>
+      <label><input type="radio" name="w2" value="c" data-correct> Use aria-describedby on the input, and add aria-invalid</label>
+      <p class="explain">Lesson 7: the description is read with the field, and <code>aria-invalid</code> tells AT the value failed validation.</p>
+    </fieldset>
+    <fieldset>
+      <legend>W3. What's the minimum contrast for a text input's border?</legend>
+      <label><input type="radio" name="w3" value="a"> 4.5:1, the same as normal body text</label>
+      <label><input type="radio" name="w3" value="b" data-correct> 3:1, under the 1.4.11 non-text contrast rule</label>
+      <label><input type="radio" name="w3" value="c"> 7:1, because borders are thin and faint</label>
+      <p class="explain">Lesson 12: component boundaries need 3:1 against adjacent colours (1.4.11 Non-text Contrast).</p>
+    </fieldset>
+    <p class="score" aria-live="polite"></p>
+  </form>
+
+  <h2>1 · The frame interviewers expect</h2>
+
+  <ul>
+    <li><strong>POUR.</strong> WCAG's guidelines sit under four principles: content must be <strong>Perceivable</strong>, <strong>Operable</strong>, <strong>Understandable</strong> and <strong>Robust</strong>. The first digit of every success criterion is its principle: 1.4.3 is Perceivable, 2.1.1 Operable, 3.3.2 Understandable, 4.1.2 Robust.<span class="sidenote-ref"></span><span class="sidenote">W3C, <a href="https://www.w3.org/TR/WCAG22/">WCAG 2.2</a>, “Layers of Guidance”.</span></li>
+    <li><strong>Levels.</strong> A is the minimum, AA includes all of A plus more, AAA is the strictest and isn't expected for whole sites. “WCAG 2.x AA” is what laws and contracts usually name.</li>
+    <li><strong>Versions.</strong> WCAG 2.2 became a W3C Recommendation on 5 October 2023. It adds 9 criteria to 2.1 (including <a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html">2.4.11 Focus Not Obscured</a> and <a href="https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html">2.5.8 Target Size</a>) and removes <a href="https://www.w3.org/WAI/WCAG22/Understanding/parsing.html">4.1.1 Parsing</a> as obsolete. W3C advises using 2.2; 2.0 and 2.1 aren't withdrawn.<span class="sidenote-ref"></span><span class="sidenote">W3C, <a href="https://www.w3.org/WAI/standards-guidelines/wcag/">WCAG 2 Overview</a> and <a href="https://www.w3.org/WAI/standards-guidelines/wcag/new-in-22/">What's New in WCAG 2.2</a>. ISO/IEC 40500:2025 is identical to WCAG 2.2.</span></li>
+  </ul>
+
+  <h2>2 · Why it matters, with sources</h2>
+
+  <ul>
+    <li><strong>People.</strong> The WHO estimates 1.3 billion people, about 16% of the world, or 1 in 6, live with a significant disability.<span class="sidenote-ref"></span><span class="sidenote">WHO, <a href="https://www.who.int/news-room/fact-sheets/detail/disability-and-health">Disability and health fact sheet</a> (2023).</span></li>
+    <li><strong>Law, EU.</strong> The <a href="https://www.consilium.europa.eu/en/policies/accessibility-goods-services/">European Accessibility Act</a> (Directive 2019/882) has applied since <strong>28 June 2025</strong> to products and services such as e-commerce, consumer banking and e-books. Meeting the harmonised standard EN 301 549 gives a presumption of conformity.</li>
+    <li><strong>Law, US.</strong> The Department of Justice's 2024 rule under ADA Title II made <strong>WCAG 2.1 AA</strong> the standard for state and local government websites and apps; in April 2026 it pushed the compliance dates back a year.<span class="sidenote-ref"></span><span class="sidenote">ADA.gov, <a href="https://www.ada.gov/resources/2024-03-08-web-rule/">Fact sheet on the web rule</a>; the date extension is in the <a href="https://www.govinfo.gov/content/pkg/FR-2026-04-20/html/2026-07663.htm">Federal Register, 20 April 2026</a>. Don't go deeper than this in an interview unless asked: it's not legal advice.</span></li>
+    <li><strong>The state of the web.</strong> The same few bugs everywhere: low contrast, missing alt, missing labels, empty links and buttons, missing page language (<a href="https://webaim.org/projects/million/2025">WebAIM Million 2025</a>). Every one of them is in this course.</li>
+  </ul>
+
+  <h2>3 · Live audit, against the clock</h2>
+
+  <p>This is the live-coding round. For each snippet: press <em>Start 90 s</em>, then <strong>talk out loud</strong> (or type notes). For every issue say <strong>who is blocked</strong>, <strong>which criterion</strong>, and <strong>the fix</strong>. When time's up, open the answer key and tick what you named. Your total is at the end.</p>
+
+  <section class="audit" aria-labelledby="a1-h">
+    <h3 id="a1-h">Snippet 1 · React, a row action</h3>
+<pre><code>&lt;div className="row-action" onClick={() =&gt; remove(draft.id)}&gt;
+  &lt;TrashIcon /&gt;   {/* renders &lt;svg aria-hidden="true"&gt; */}
+&lt;/div&gt;</code></pre>
+    <div class="audit-bar"><button type="button" class="btn secondary" data-start>Start 90 s</button><span class="clock" role="timer" aria-label="Time left">1:30</span></div>
+    <label class="visually-hidden" for="n1">Notes for snippet 1</label>
+    <textarea id="n1" placeholder="Your notes…"></textarea>
+    <details class="reveal">
+      <summary>Answer key (4 points)</summary>
+      <ul class="key">
+        <li><label><input type="checkbox"> Keyboard users can't reach or activate it: <strong>2.1.1 Keyboard</strong>. (<a href="0001-why-a-div-isnt-a-button.html">L1</a>)</label></li>
+        <li><label><input type="checkbox"> No button role, so AT doesn't know it's a control: <strong>4.1.2 Name, Role, Value</strong>. (L1)</label></li>
+        <li><label><input type="checkbox"> No accessible name: the only content is an aria-hidden icon, an “empty button”. (<a href="0002-every-control-needs-a-name.html">L2</a>)</label></li>
+        <li><label><input type="checkbox"> Fix: <code>&lt;button type="button" aria-label="Delete draft"&gt;</code> around the icon; the lint rule <code>no-static-element-interactions</code> would have caught it. (L1, L2, <a href="0013-testing-workflow.html">L13</a>)</label></li>
+      </ul>
+    </details>
+  </section>
+
+  <section class="audit" aria-labelledby="a2-h">
+    <h3 id="a2-h">Snippet 2 · A newsletter field after a failed submit</h3>
+<pre><code>&lt;input type="email" placeholder="Email"&gt;
+&lt;span class="error" style="color:#d93025"&gt;Invalid&lt;/span&gt;</code></pre>
+    <div class="audit-bar"><button type="button" class="btn secondary" data-start>Start 90 s</button><span class="clock" role="timer" aria-label="Time left">1:30</span></div>
+    <label class="visually-hidden" for="n2">Notes for snippet 2</label>
+    <textarea id="n2" placeholder="Your notes…"></textarea>
+    <details class="reveal">
+      <summary>Answer key (4 points)</summary>
+      <ul class="key">
+        <li><label><input type="checkbox"> No visible label once the user types; name comes only from the placeholder fallback: <strong>3.3.2 Labels or Instructions</strong>. Fix: <code>&lt;label for&gt;</code>. (L2)</label></li>
+        <li><label><input type="checkbox"> Error isn't tied to the field, so AT doesn't read it on focus: add <code>aria-describedby</code> and <code>aria-invalid="true"</code> (<strong>3.3.1 Error Identification</strong>, 1.3.1). (<a href="0007-forms-errors.html">L7</a>)</label></li>
+        <li><label><input type="checkbox"> “Invalid” doesn't say how to fix it: <strong>3.3.3 Error Suggestion</strong>, e.g. “Enter an email like name@example.com”. (L7)</label></li>
+        <li><label><input type="checkbox"> Missing <code>autocomplete="email"</code>: <strong>1.3.5 Identify Input Purpose</strong>. (L7)</label></li>
+      </ul>
+    </details>
+  </section>
+
+  <section class="audit" aria-labelledby="a3-h">
+    <h3 id="a3-h">Snippet 3 · A confirmation modal</h3>
+<pre><code>&lt;div class="modal" id="confirm" hidden&gt;
+  &lt;h2&gt;Delete file?&lt;/h2&gt;
+  &lt;button&gt;Cancel&lt;/button&gt; &lt;button&gt;Delete&lt;/button&gt;
+&lt;/div&gt;
+&lt;script&gt;
+  openBtn.onclick = () =&gt; { confirm.hidden = false; };
+&lt;/script&gt;</code></pre>
+    <div class="audit-bar"><button type="button" class="btn secondary" data-start>Start 90 s</button><span class="clock" role="timer" aria-label="Time left">1:30</span></div>
+    <label class="visually-hidden" for="n3">Notes for snippet 3</label>
+    <textarea id="n3" placeholder="Your notes…"></textarea>
+    <details class="reveal">
+      <summary>Answer key (4 points)</summary>
+      <ul class="key">
+        <li><label><input type="checkbox"> Focus stays on the page behind, so keyboard and screen reader users may not know the dialog opened: <strong>2.4.3 Focus Order</strong>. Move focus into it. (<a href="0009-modal-dialogs.html">L9</a>)</label></li>
+        <li><label><input type="checkbox"> No dialog role or name: <strong>4.1.2</strong>. Use <code>&lt;dialog aria-labelledby&gt;</code> pointing at the heading. (L9, L2)</label></li>
+        <li><label><input type="checkbox"> The background isn't inert: Tab wanders behind the modal. <code>showModal()</code> makes the rest of the page inert. (L9)</label></li>
+        <li><label><input type="checkbox"> No Esc to close and no focus return to <code>openBtn</code>, as the APG dialog pattern expects. (L9)</label></li>
+      </ul>
+    </details>
+  </section>
+
+  <section class="audit" aria-labelledby="a4-h">
+    <h3 id="a4-h">Snippet 4 · The design system's base CSS</h3>
+<pre><code>*:focus { outline: none; }
+.muted { color: #aaaaaa; }            /* body text on white */
+.chip-close { width: 14px; height: 14px; }  /* × buttons in a row of chips */
+.hero { animation: parallax 8s infinite; }</code></pre>
+    <div class="audit-bar"><button type="button" class="btn secondary" data-start>Start 90 s</button><span class="clock" role="timer" aria-label="Time left">1:30</span></div>
+    <label class="visually-hidden" for="n4">Notes for snippet 4</label>
+    <textarea id="n4" placeholder="Your notes…"></textarea>
+    <details class="reveal">
+      <summary>Answer key (4 points)</summary>
+      <ul class="key">
+        <li><label><input type="checkbox"> No focus indicator anywhere: <strong>2.4.7 Focus Visible</strong>. Use <code>:focus-visible</code> with a 3:1 outline instead. (<a href="0003-keyboard-focus.html">L3</a>, <a href="0012-color-contrast-visual.html">L12</a>)</label></li>
+        <li><label><input type="checkbox"> <code>#aaa</code> on white is about 2.32:1: <strong>1.4.3 Contrast (Minimum)</strong> needs 4.5:1. (L12)</label></li>
+        <li><label><input type="checkbox"> 14px targets packed in a row: <strong>2.5.8 Target Size (Minimum)</strong>, 24×24 or enough spacing. (L12)</label></li>
+        <li><label><input type="checkbox"> Endless parallax with no <code>prefers-reduced-motion</code> alternative (2.3.3, AAA, but expected good practice). (L12)</label></li>
+      </ul>
+    </details>
+  </section>
+
+  <section class="audit" aria-labelledby="a5-h">
+    <h3 id="a5-h">Snippet 5 · A page shell</h3>
+<pre><code>&lt;html&gt;
+&lt;head&gt;&lt;title&gt;Untitled&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+  &lt;div class="header"&gt;&lt;div class="nav"&gt;…50 links…&lt;/div&gt;&lt;/div&gt;
+  &lt;div class="page-title"&gt;Orders&lt;/div&gt;
+  &lt;h4&gt;Recent orders&lt;/h4&gt;
+  &lt;img src="orders-by-month.png"&gt;</code></pre>
+    <div class="audit-bar"><button type="button" class="btn secondary" data-start>Start 90 s</button><span class="clock" role="timer" aria-label="Time left">1:30</span></div>
+    <label class="visually-hidden" for="n5">Notes for snippet 5</label>
+    <textarea id="n5" placeholder="Your notes…"></textarea>
+    <details class="reveal">
+      <summary>Answer key (5 points)</summary>
+      <ul class="key">
+        <li><label><input type="checkbox"> No <code>lang</code> on <code>&lt;html&gt;</code>: <strong>3.1.1 Language of Page</strong>. Screen readers may use the wrong voice. (<a href="0004-headings-landmarks.html">L4</a>)</label></li>
+        <li><label><input type="checkbox"> “Untitled” doesn't describe the page: <strong>2.4.2 Page Titled</strong>. (L4)</label></li>
+        <li><label><input type="checkbox"> No landmarks and no skip link past 50 links: use <code>&lt;header&gt;</code>, <code>&lt;nav&gt;</code>, <code>&lt;main&gt;</code> (1.3.1) and a skip link (<strong>2.4.1 Bypass Blocks</strong>). (L3, L4)</label></li>
+        <li><label><input type="checkbox"> Fake <code>&lt;div&gt;</code> heading and a jump to <code>&lt;h4&gt;</code>: the title should be the <code>&lt;h1&gt;</code>, then <code>&lt;h2&gt;</code> (1.3.1). (L4)</label></li>
+        <li><label><input type="checkbox"> Chart image with no alt: <strong>1.1.1 Non-text Content</strong>. Give a short alt plus the data in a table or text nearby. (<a href="0006-alt-text.html">L6</a>)</label></li>
+      </ul>
+    </details>
+  </section>
+
+  <section class="audit" aria-labelledby="a6-h">
+    <h3 id="a6-h">Snippet 6 · Three widgets on a dashboard</h3>
+<pre><code>&lt;button onclick="toggleFilters()"&gt;Filters&lt;/button&gt;
+&lt;div id="filters" hidden&gt;…&lt;/div&gt;
+
+&lt;div role="tablist"&gt;
+  &lt;button role="tab" tabindex="0"&gt;Day&lt;/button&gt;
+  &lt;button role="tab" tabindex="0"&gt;Week&lt;/button&gt;
+&lt;/div&gt;
+
+&lt;script&gt;
+  function onSaved() {
+    document.body.insertAdjacentHTML('beforeend',
+      '&lt;div aria-live="polite"&gt;Saved&lt;/div&gt;');
+  }
+&lt;/script&gt;</code></pre>
+    <div class="audit-bar"><button type="button" class="btn secondary" data-start>Start 90 s</button><span class="clock" role="timer" aria-label="Time left">1:30</span></div>
+    <label class="visually-hidden" for="n6">Notes for snippet 6</label>
+    <textarea id="n6" placeholder="Your notes…"></textarea>
+    <details class="reveal">
+      <summary>Answer key (4 points)</summary>
+      <ul class="key">
+        <li><label><input type="checkbox"> The disclosure never says if it's open: add <code>aria-expanded</code> and toggle it (<strong>4.1.2</strong>, state). (<a href="0008-aria-states-disclosure.html">L8</a>)</label></li>
+        <li><label><input type="checkbox"> Tabs have no <code>aria-selected</code> and no tabpanels: <strong>4.1.2</strong>. (<a href="0010-tabs-roving-tabindex.html">L10</a>)</label></li>
+        <li><label><input type="checkbox"> Every tab is a Tab stop and there's no arrow-key support: use roving tabindex per the APG tabs pattern. (L10)</label></li>
+        <li><label><input type="checkbox"> The live region is created together with its text, so “Saved” is often not announced: <strong>4.1.3 Status Messages</strong>. Keep an empty <code>role="status"</code> in the page and change its text. (<a href="0011-live-regions.html">L11</a>)</label></li>
+      </ul>
+    </details>
+  </section>
+
+  <p class="tally" aria-live="polite" id="tally">Audit score: 0 of 25 points named.</p>
+  <p>Around 15 is a strong interview performance; under 10, revisit the lessons linked from the points you missed.</p>
+
+  <h2>4 · Lightning round</h2>
+  <p>Answer each one out loud in a sentence <em>before</em> opening it. Aim for under 10 seconds each.</p>
+
+  <div class="lightning">
+    <details><summary>What's the difference between <code>aria-label</code> and <code>aria-labelledby</code>?</summary><p><code>aria-label</code> is a string you write; <code>aria-labelledby</code> points at visible text by id and wins if both are present. Prefer visible text. (L2)</p></details>
+    <details><summary><code>tabindex="0"</code> vs <code>tabindex="-1"</code> vs a positive value?</summary><p>0 adds an element to the Tab order in DOM order; -1 makes it focusable by script only; positive values reorder focus and should be avoided. (L3)</p></details>
+    <details><summary>What's the first rule of ARIA?</summary><p>If a native HTML element already has the semantics and behaviour you need, use it instead of adding ARIA. (L1, L8)</p></details>
+    <details><summary>When is <code>alt=""</code> the right answer?</summary><p>When the image is purely decorative, or its information is already in adjacent text. (L6)</p></details>
+    <details><summary><code>role="status"</code> vs <code>role="alert"</code>?</summary><p>Status is a polite live region, read when the user is idle; alert is assertive and interrupts. Use alert sparingly, for urgent errors. (L11)</p></details>
+    <details><summary>Where does focus go when a modal closes?</summary><p>Back to the element that opened it. (L9)</p></details>
+    <details><summary>The three contrast numbers?</summary><p>4.5:1 normal text, 3:1 large text, 3:1 for UI component boundaries and meaningful graphics. (L12)</p></details>
+    <details><summary>Two criteria new in WCAG 2.2?</summary><p>2.4.11 Focus Not Obscured (Minimum) and 2.5.8 Target Size (Minimum), both AA. And 4.1.1 Parsing was removed. (L3, L12)</p></details>
+    <details><summary>What does a passing <code>getByRole('button', { name: 'Save' })</code> prove?</summary><p>That something with the button role and the accessible name “Save” is in the accessibility tree. Not that it works by keyboard. (L13)</p></details>
+    <details><summary>Why isn't a placeholder a label?</summary><p>It disappears on typing, it's a low-quality fallback name, and it's usually low contrast. Use a <code>&lt;label&gt;</code>. (L2, L7)</p></details>
+  </div>
+
+  <h2>5 · Rehearsal checklist</h2>
+  <p>Every 30-second answer from the course is in <a href="../reference/interview-answers.html">Interview answers</a>. Before an interview, say each one out loud and tick it. Your ticks are saved in this browser.</p>
+
+  <ul class="rehearse" id="rehearse">
+    <li><label><input type="checkbox" data-key="div-button"> What's wrong with a clickable <code>&lt;div&gt;</code>? (L1)</label></li>
+    <li><label><input type="checkbox" data-key="names"> How do you name a control? When would you use <code>aria-label</code>? (L2)</label></li>
+    <li><label><input type="checkbox" data-key="focus"> How do you manage keyboard focus, and what's wrong with <code>outline: none</code>? (L3)</label></li>
+    <li><label><input type="checkbox" data-key="structure"> How do screen reader users navigate a page, and how do you support it? (L4)</label></li>
+    <li><label><input type="checkbox" data-key="voiceover"> Walk me through testing a component with a screen reader. (L5)</label></li>
+    <li><label><input type="checkbox" data-key="alt"> How do you decide what alt text to write? (L6)</label></li>
+    <li><label><input type="checkbox" data-key="forms"> How do you make form errors accessible? (L7)</label></li>
+    <li><label><input type="checkbox" data-key="aria"> When should you use ARIA? (L8)</label></li>
+    <li><label><input type="checkbox" data-key="dialog"> How do you build an accessible modal? (L9)</label></li>
+    <li><label><input type="checkbox" data-key="tabs"> How should a tabs component work by keyboard? (L10)</label></li>
+    <li><label><input type="checkbox" data-key="live"> How do you announce a change that happens without a page load? (L11)</label></li>
+    <li><label><input type="checkbox" data-key="visual"> What visual checks do you run on a new design? (L12)</label></li>
+    <li><label><input type="checkbox" data-key="testing"> How do you test for accessibility? (L13)</label></li>
+    <li><label><input type="checkbox" data-key="why"> Why should we care, and what standard do we target? (L14)</label></li>
+  </ul>
+  <p><button type="button" class="btn secondary" id="rehearse-reset">Clear ticks</button></p>
+
+  <h2>6 · Say it out loud</h2>
+
+  <p>The question that often opens or closes an accessibility conversation. <strong>Without scrolling up</strong>, about 45 seconds.</p>
+
+  <label class="attempt-label" for="attempt">“Why should our team care about accessibility, and what standard would you aim for?”</label>
+  <textarea class="attempt" id="attempt" placeholder="Your answer…"></textarea>
+
+  <details class="reveal">
+    <summary>Show a model answer</summary>
+    <p>“First, <strong>people</strong>: the WHO estimates about one in six people live with a significant disability, and keyboard users, screen reader users, people zooming in or on a bad screen in sunlight all use what we build. Second, <strong>law</strong>: the European Accessibility Act has applied since June 2025 to things like e-commerce and banking, and in the US the ADA Title II rule points to WCAG 2.1 AA. So I'd target <strong>WCAG 2.2 Level AA</strong>: it covers 2.1 AA, and it's what W3C recommends. Third, <strong>it's cheaper early</strong>: semantic HTML, a design system with accessible components, lint rules and role-based tests catch most problems before they ship, and a manual keyboard and screen reader pass catches the rest. And the same few bugs show up across the web, contrast, labels, alt text, so a small team can fix a lot quickly.”</p>
+    <p>Check yourself: did you mention <em>people (with a number)</em>, <em>a law</em>, <em>WCAG 2.2 AA</em>, <em>building it in early</em>, and <em>how you'd test</em>? Three of five is a pass.</p>
+  </details>
+
+  <h2>7 · Final retrieval quiz</h2>
+
+  <form class="quiz" data-quiz>
+    <fieldset>
+      <legend>1. What does POUR stand for?</legend>
+      <label><input type="radio" name="q1" value="a"> Predictable, Operable, Usable, Readable</label>
+      <label><input type="radio" name="q1" value="b" data-correct> Perceivable, Operable, Understandable, Robust</label>
+      <label><input type="radio" name="q1" value="c"> Perceivable, Organized, Usable, Responsive</label>
+      <p class="explain">The four principles, which are also the first digit of every success criterion number.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>2. Laws and contracts most often point to which conformance level?</legend>
+      <label><input type="radio" name="q2" value="a"> Level A, the minimum required on every page</label>
+      <label><input type="radio" name="q2" value="b"> Level AAA, required by law for public sites</label>
+      <label><input type="radio" name="q2" value="c" data-correct> Level AA, which includes all of Level A</label>
+      <p class="explain">AA is the common target, for example the ADA Title II rule's WCAG 2.1 AA. AAA isn't expected for whole sites.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>3. Which success criterion was removed in WCAG 2.2?</legend>
+      <label><input type="radio" name="q3" value="a" data-correct> 4.1.1 Parsing (Level A)</label>
+      <label><input type="radio" name="q3" value="b"> 2.4.7 Focus Visible (AA)</label>
+      <label><input type="radio" name="q3" value="c"> 2.1.1 Keyboard (Level A)</label>
+      <p class="explain">Browsers now build the accessibility tree from their own parsing, so 4.1.1 was marked obsolete and removed.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>4. <code>&lt;div onClick&gt;</code> with only an icon inside fails which pair of criteria?</legend>
+      <label><input type="radio" name="q4" value="a"> 1.4.3 and 2.4.7</label>
+      <label><input type="radio" name="q4" value="b"> 1.1.1 and 3.3.2</label>
+      <label><input type="radio" name="q4" value="c" data-correct> 2.1.1 and 4.1.2</label>
+      <p class="explain">Not keyboard operable (2.1.1); no role and no name (4.1.2). Where it all started, in Lesson 1.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>5. The European Accessibility Act has applied since…</legend>
+      <label><input type="radio" name="q5" value="a" data-correct> 28 June 2025, for many consumer products and services</label>
+      <label><input type="radio" name="q5" value="b"> 1 January 2020, for public sector websites and apps</label>
+      <label><input type="radio" name="q5" value="c"> 5 October 2023, the day WCAG 2.2 was published</label>
+      <p class="explain">28 June 2025, covering things like e-commerce, consumer banking and e-books. 5 October 2023 is the WCAG 2.2 date.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>6. In a live audit, what should you say about each issue?</legend>
+      <label><input type="radio" name="q6" value="a"> The full WCAG text, quoted word for word</label>
+      <label><input type="radio" name="q6" value="b" data-correct> Who is blocked, which criterion, and the fix</label>
+      <label><input type="radio" name="q6" value="c"> Which automated tool would have caught the problem</label>
+      <p class="explain">Impact, criterion, fix. Interviewers want to hear that you understand the user, know the standard, and can repair the code.</p>
+    </fieldset>
+
+    <p class="score" aria-live="polite"></p>
+  </form>
+
+  <div class="primary-source">
+    <p class="label">Keep open while you practise</p>
+    <p><a href="https://www.w3.org/WAI/WCAG22/quickref/"><strong>W3C: How to Meet WCAG 2.2 (Quick Reference)</strong></a></p>
+    <p>Every success criterion with filters by level and links to the Understanding pages and techniques. Use it to look up any criterion you hesitated on, then compare with this course's <a href="../reference/wcag-map.html">WCAG map</a>.</p>
+  </div>
+
+  <div class="ask-me">
+    <p><strong>Want a real mock interview?</strong> Ask me in the chat: “Interview me on accessibility for a senior front-end role”, and I'll ask follow-ups the way an interviewer would. If you'd like to test your answers with working practitioners one day, the <a href="https://accessibility.github.io/a11yslack/">web-a11y Slack</a> is a friendly place for that.</p>
+  </div>
+
+</main>
+
+<footer class="page-footer">
+  <nav aria-label="Lessons">
+    <a href="0013-testing-workflow.html">← Lesson 13: How do you test for accessibility?</a>
+    <a href="../index.html">Course home →</a>
+  </nav>
+</footer>
+
+<script src="../assets/quiz.js"></script>
+<script>
+  // Per-snippet 90-second timers. Visual only; a single polite message when time runs out.
+  const announcer = document.createElement("p");
+  announcer.className = "visually-hidden";
+  announcer.setAttribute("role", "status");
+  document.body.appendChild(announcer);
+
+  document.querySelectorAll(".audit").forEach((box, i) => {
+    const btn = box.querySelector("[data-start]"), clock = box.querySelector(".clock");
+    let t = null, left = 90;
+    const show = () => { clock.textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0"); };
+    btn.addEventListener("click", () => {
+      clearInterval(t); left = 90; clock.classList.remove("done"); show();
+      btn.textContent = "Restart 90 s";
+      t = setInterval(() => {
+        left--; show();
+        if (left <= 0) {
+          clearInterval(t); clock.classList.add("done"); clock.textContent = "Time!";
+          announcer.textContent = `Time's up for snippet ${i + 1}. Open the answer key.`;
+        }
+      }, 1000);
+    });
+  });
+
+  // Audit tally
+  const keyBoxes = Array.from(document.querySelectorAll(".key input[type=checkbox]"));
+  const tally = document.getElementById("tally");
+  const updateTally = () => { tally.textContent = `Audit score: ${keyBoxes.filter(b => b.checked).length} of ${keyBoxes.length} points named.`; };
+  keyBoxes.forEach(b => b.addEventListener("change", updateTally));
+  updateTally();
+
+  // Rehearsal checklist, saved in localStorage
+  const KEY = "a11y-course-rehearsal";
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+  const boxes = Array.from(document.querySelectorAll("#rehearse input[type=checkbox]"));
+  boxes.forEach(b => {
+    b.checked = !!saved[b.dataset.key];
+    b.addEventListener("change", () => {
+      saved[b.dataset.key] = b.checked;
+      try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+    });
+  });
+  document.getElementById("rehearse-reset").addEventListener("click", () => {
+    saved = {}; boxes.forEach(b => (b.checked = false));
+    try { localStorage.removeItem(KEY); } catch (e) {}
+  });
+</script>
+</body>
+</html>

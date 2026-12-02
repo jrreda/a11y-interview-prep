@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 9 · Modal dialogs · Web a11y</title>
+<link rel="stylesheet" href="../assets/course.css">
+<style>
+  /* Lesson-only: dialog look inside the exercise preview */
+  .preview .modal, .preview dialog {
+    font-family: var(--sans); max-width: 22rem; padding: 1rem 1.2rem;
+    border: 1.5px solid var(--ink); border-radius: 6px; background: #fff; color: var(--ink);
+  }
+  .preview .modal { margin-top: 0.8rem; }
+  .preview .modal h2, .preview dialog h2 { font: 600 1rem var(--sans); font-style: normal; margin: 0 0 0.4rem; padding: 0; border: 0; }
+  .preview .modal p, .preview dialog p { font-size: 0.9rem; margin: 0 0 0.8rem; }
+  .preview dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+  .preview dialog form { margin: 0; }
+</style>
+</head>
+<body>
+
+<a class="visually-hidden" href="#main">Skip to lesson</a>
+
+<header class="page-header">
+  <nav class="course-nav" aria-label="Course">
+    <a href="../index.html">Course home</a>
+    <a href="../reference/interview-answers.html">Interview answers</a>
+    <a href="../reference/dialogs.html">Dialogs cheat sheet</a>
+  </nav>
+  <p class="kicker">Lesson 9 · about 25 minutes</p>
+  <h1>Modal dialogs</h1>
+  <p class="subtitle">Five promises every modal makes, and the native element that keeps most of them for you.</p>
+</header>
+
+<main id="main">
+
+  <div class="goal">
+    <p><strong>Your win today:</strong> build a modal that moves focus in, blocks the page behind it, closes on Esc and puts focus back where it was, and explain each of those choices in a live-build interview.</p>
+  </div>
+
+  <h2>0 · Warm-up</h2>
+  <p>From memory, mixing earlier lessons. No peeking.</p>
+
+  <form class="quiz" data-quiz>
+    <fieldset>
+      <legend>W1. What does <code>tabindex="-1"</code> do?</legend>
+      <label><input type="radio" name="w1" value="a"> Hides the element from screen readers and from keyboard users.</label>
+      <label><input type="radio" name="w1" value="b" data-correct> Lets script focus it, but the Tab key skips it.</label>
+      <label><input type="radio" name="w1" value="c"> Puts it first in the Tab order, before everything else.</label>
+      <p class="explain">From <a href="0003-keyboard-focus.html">Lesson 3</a>: <code>-1</code> means “focusable by <code>.focus()</code>, not a Tab stop”. Next lesson it powers roving tabindex.</p>
+    </fieldset>
+    <fieldset>
+      <legend>W2. A dialog shows the heading “Delete file?”. What's the best way to give the dialog its accessible name?</legend>
+      <label><input type="radio" name="w2" value="a"> Add an aria-label that repeats the heading text.</label>
+      <label><input type="radio" name="w2" value="b"> Add a title attribute that repeats the heading.</label>
+      <label><input type="radio" name="w2" value="c" data-correct> Point aria-labelledby at the id of the heading.</label>
+      <p class="explain">From <a href="0002-every-control-needs-a-name.html">Lesson 2</a>: when the visible text exists elsewhere, reference it with <code>aria-labelledby</code>. One source of truth, no duplicated string.</p>
+    </fieldset>
+    <fieldset>
+      <legend>W3. A “Show details” button reveals a hidden panel. Which state should the button expose?</legend>
+      <label><input type="radio" name="w3" value="a" data-correct> aria-expanded, set to true or false as it toggles</label>
+      <label><input type="radio" name="w3" value="b"> aria-pressed, set to true or false as it toggles</label>
+      <label><input type="radio" name="w3" value="c"> aria-selected, set to true or false as it toggles</label>
+      <p class="explain">From <a href="0008-aria-states-disclosure.html">Lesson 8</a>: a disclosure button says whether its panel is open with <code>aria-expanded</code>. <code>aria-pressed</code> is for toggle buttons, <code>aria-selected</code> for tabs (next lesson).</p>
+    </fieldset>
+    <p class="score" aria-live="polite"></p>
+  </form>
+
+  <h2>1 · The five promises of a modal</h2>
+
+  <p>A modal dialog takes over the page until the user deals with it. The W3C pattern for it boils down to five things the user can rely on:<span class="sidenote-ref"></span><span class="sidenote">Condensed from the APG <a href="https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/">Dialog (Modal) Pattern</a>: keyboard interaction, roles, states and properties.</span></p>
+  <ol>
+    <li><strong>It has a name and role.</strong> AT announces “Delete file?, dialog”.</li>
+    <li><strong>Focus moves in</strong> when it opens.</li>
+    <li><strong>Focus stays in.</strong> Tab and Shift+Tab can't wander onto the page behind it.</li>
+    <li><strong>Esc closes it.</strong></li>
+    <li><strong>Focus goes back</strong> to the control that opened it, so the user keeps their place.</li>
+  </ol>
+  <p>Miss promise 5 and keyboard users land at the top of the page after every dialog. W3C treats returning focus to the trigger as the expected behaviour under <a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html">2.4.3 Focus Order</a> (Level A).<span class="sidenote-ref"></span><span class="sidenote">See failure <a href="https://www.w3.org/WAI/WCAG22/Techniques/failures/F85">F85</a>: when a dialog is dismissed, focus should go back to the trigger, or to a logical alternative if the trigger is gone.</span></p>
+
+  <h2>2 · <code>&lt;dialog&gt;</code> + <code>showModal()</code> keeps most promises for you</h2>
+
+  <table>
+    <caption>What you build yourself vs. what the browser gives you</caption>
+    <thead><tr><th scope="col">Promise</th><th scope="col"><code>&lt;div class="modal"&gt;</code></th><th scope="col"><code>&lt;dialog&gt;</code> + <code>showModal()</code></th></tr></thead>
+    <tbody>
+      <tr><td>Role “dialog”</td><td class="no">You add it</td><td class="yes">Built in</td></tr>
+      <tr><td>Focus moves in</td><td class="no">You script it</td><td class="yes">First focusable element, or the one with <code>autofocus</code></td></tr>
+      <tr><td>Page behind is blocked</td><td class="no">Trap + <code>inert</code> yourself</td><td class="yes">Rest of the page becomes inert</td></tr>
+      <tr><td>Esc closes</td><td class="no">You script it</td><td class="yes">Built in</td></tr>
+      <tr><td>Focus returns</td><td class="no">You store and restore it</td><td class="yes">Back to the element that opened it</td></tr>
+      <tr><td>Accessible name</td><td class="no">You add it</td><td class="no">You add it (<code>aria-labelledby</code>)</td></tr>
+    </tbody>
+  </table>
+
+  <p>The browser behaviours are documented by MDN and web.dev,<span class="sidenote-ref"></span><span class="sidenote"><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog">MDN: &lt;dialog&gt;</a> and <a href="https://web.dev/learn/html/dialog">web.dev: Dialog</a>: <code>showModal()</code> makes everything outside the dialog inert, Esc closes it, and focus goes to the first focusable element (or <code>autofocus</code>) and back to the opener on close.</span> and Chrome's own guidance says <em>not</em> to bolt your own focus trap, Esc handler, <code>role="dialog"</code> or <code>aria-modal</code> onto a native modal: it already has them.<span class="sidenote-ref"></span><span class="sidenote"><a href="https://developer.chrome.com/docs/modern-web-guidance/guides/ui-components/dialog">Chrome: Dialog guidance</a>.</span></p>
+
+  <p>Three details to get right:</p>
+  <ul>
+    <li><strong><code>show()</code> is not modal.</strong> Neither is setting the <code>open</code> attribute. No inert page, no Esc. Use <code>showModal()</code>.</li>
+    <li><strong>Close without JavaScript:</strong> a button inside <code>&lt;form method="dialog"&gt;</code> closes its dialog when pressed.</li>
+    <li><strong>No <code>tabindex</code> on the <code>&lt;dialog&gt;</code> itself.</strong> The dialog isn't interactive; its contents are.<span class="sidenote-ref"></span><span class="sidenote">MDN's accessibility notes on <a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog">&lt;dialog&gt;</a>; web.dev says the same.</span></li>
+  </ul>
+
+  <h3>“Isn't trapping focus a keyboard trap?”</h3>
+  <p>Interviewers like this one. <a href="https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap.html">2.1.2 No Keyboard Trap</a> (Level A) requires that keyboard users can move focus <em>out</em> of anything they moved into. A modal that keeps Tab inside is fine, because Esc and the Close button are the way out; W3C's Understanding document notes that restricting focus inside a modal can be appropriate.</p>
+
+  <h2>3 · In React: the live-build version</h2>
+
+  <p>“Build an accessible modal in 45 minutes” is a classic front-end round. Say the five promises first, then write:</p>
+
+<pre class="good-code"><code>function Modal({ open, onClose, title, children }) {
+  const ref = useRef(null);
+  const titleId = useId();
+
+  useEffect(() =&gt; {
+    const dialog = ref.current;
+    if (open &amp;&amp; !dialog.open) dialog.showModal();   <span>// inert page, Esc, focus in</span>
+    if (!open &amp;&amp; dialog.open) dialog.close();       <span>// focus goes back to the opener</span>
+  }, [open]);
+
+  useEffect(() =&gt; {
+    const dialog = ref.current;
+    dialog.addEventListener("close", onClose);     <span>// Esc closes it too: sync state</span>
+    return () =&gt; dialog.removeEventListener("close", onClose);
+  }, [onClose]);
+
+  return (
+    &lt;dialog ref={ref} aria-labelledby={titleId}&gt;
+      &lt;h2 id={titleId}&gt;{title}&lt;/h2&gt;
+      {children}
+      &lt;form method="dialog"&gt;&lt;button&gt;Close&lt;/button&gt;&lt;/form&gt;
+    &lt;/dialog&gt;
+  );
+}</code></pre>
+
+  <p>If the interviewer says “no <code>&lt;dialog&gt;</code> allowed”, list what you now owe them: <code>role="dialog"</code> + <code>aria-modal="true"</code> + <code>aria-labelledby</code>, move focus in, keep Tab inside, make the rest of the page <code>inert</code>, handle Esc, and store and restore the previously focused element. That list <em>is</em> the answer they're looking for.</p>
+
+  <h2>4 · Fix it yourself</h2>
+
+  <p>This “Terms” modal is a <code>&lt;div&gt;</code> with a <code>×</code> span. Rebuild it so every check passes. The behaviour check really opens your dialog and presses your Close button. Afterwards, open it by hand and press <kbd>Esc</kbd>.</p>
+
+  <div class="wide exercise" id="ex-dialog"></div>
+
+  <p class="no-print"><strong>Optional, 3 minutes:</strong> with VoiceOver on (<kbd>Cmd</kbd>+<kbd>F5</kbd>), open your fixed dialog. Listen for its name and role, then close it and listen for where you land.</p>
+
+  <h2>5 · Say it out loud</h2>
+
+  <p><strong>Without scrolling up</strong>, answer in about 45 seconds. Then compare.</p>
+
+  <label class="attempt-label" for="attempt">“Walk me through building an accessible modal dialog.”</label>
+  <textarea class="attempt" id="attempt" placeholder="Your answer…"></textarea>
+
+  <details class="reveal">
+    <summary>Show a model answer</summary>
+    <p>“A modal makes five promises: it has a <strong>name and role</strong>, <strong>focus moves in</strong> when it opens, <strong>focus stays in</strong> while it's open, <strong>Esc closes</strong> it, and <strong>focus returns</strong> to the button that opened it. I'd use the native <code>&lt;dialog&gt;</code> with <code>showModal()</code>: the browser makes the page behind it inert, handles Esc, focuses the first control and restores focus on close. I add <code>aria-labelledby</code> pointing at its heading and a real Close button, ideally in a <code>form method="dialog"</code>. I don't add <code>role="dialog"</code>, <code>aria-modal</code> or <code>tabindex</code> to it. In React I call <code>showModal()</code> from an effect on a ref and listen for <code>close</code> to sync state. Without <code>&lt;dialog&gt;</code> I'd have to do all of that by hand: role, <code>aria-modal</code>, a focus trap, <code>inert</code> on the rest, Esc, and restoring focus. Keeping Tab inside isn't a 2.1.2 keyboard trap because Esc gets you out, and returning focus is what 2.4.3 Focus Order expects.”</p>
+    <p>Check yourself: did you list the <em>five promises</em>, name <em><code>showModal()</code></em>, give it a <em>name via aria-labelledby</em>, say what you'd owe <em>without &lt;dialog&gt;</em>, and cite <em>2.1.2 or 2.4.3</em>? Three of five is a pass.</p>
+  </details>
+
+  <h2>6 · Quick retrieval quiz</h2>
+
+  <form class="quiz" data-quiz>
+    <fieldset>
+      <legend>1. What does <code>dialog.show()</code> <em>not</em> give you that <code>showModal()</code> does?</legend>
+      <label><input type="radio" name="q1" value="a" data-correct> An inert page behind it and closing on Esc.</label>
+      <label><input type="radio" name="q1" value="b"> A visible box on screen with its own content.</label>
+      <label><input type="radio" name="q1" value="c"> The ability to contain buttons, links, and form fields.</label>
+      <p class="explain"><code>show()</code> opens a non-modal dialog: the page stays interactive and Esc does nothing. Same for setting the <code>open</code> attribute.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>2. Where should focus go when a modal closes?</legend>
+      <label><input type="radio" name="q2" value="a"> To the top of the page, so users start over.</label>
+      <label><input type="radio" name="q2" value="b" data-correct> Back to the control that opened it, keeping their place.</label>
+      <label><input type="radio" name="q2" value="c"> Nowhere in particular; the browser picks a sensible spot itself.</label>
+      <p class="explain">Promise 5. Native <code>&lt;dialog&gt;</code> does it for you; a custom modal must store <code>document.activeElement</code> on open and restore it on close (2.4.3).</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>3. Which ARIA should you add to a native <code>&lt;dialog&gt;</code> opened with <code>showModal()</code>?</legend>
+      <label><input type="radio" name="q3" value="a"> role="dialog" plus aria-modal="true" on the dialog element</label>
+      <label><input type="radio" name="q3" value="b"> tabindex="0" so the dialog can take focus</label>
+      <label><input type="radio" name="q3" value="c" data-correct> aria-labelledby pointing at the dialog's visible heading</label>
+      <p class="explain">The role and modality are built in; <code>tabindex</code> on the dialog is discouraged. The one thing the browser can't know is its name.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>4. A modal keeps Tab inside it. Does that fail 2.1.2 No Keyboard Trap?</legend>
+      <label><input type="radio" name="q4" value="a" data-correct> No, as long as Esc or Close lets users leave.</label>
+      <label><input type="radio" name="q4" value="b"> Yes, any element that keeps focus inside is a trap.</label>
+      <label><input type="radio" name="q4" value="c"> Only when the dialog holds more than three focusable controls.</label>
+      <p class="explain">2.1.2 is about getting <em>out</em> with the keyboard. A modal with a keyboard exit is allowed to contain focus.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>5. The Close button's only content is <code>×</code>. What's the problem?</legend>
+      <label><input type="radio" name="q5" value="a"> None; every screen reader reads × as the word close.</label>
+      <label><input type="radio" name="q5" value="b"> The × symbol is too small to pass contrast checks.</label>
+      <label><input type="radio" name="q5" value="c" data-correct> Its name is a symbol, not the function, like Close.</label>
+      <p class="explain">The accessible name becomes the character itself, which may be read as “times” or skipped. Name the function (<a href="0002-every-control-needs-a-name.html">Lesson 2</a>): visible “Close”, or <code>aria-label="Close"</code>.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>6. In React, how do you open a native <em>modal</em> dialog?</legend>
+      <label><input type="radio" name="q6" value="a"> Render the dialog element with its open attribute set.</label>
+      <label><input type="radio" name="q6" value="b" data-correct> Call showModal() on its ref from inside an effect.</label>
+      <label><input type="radio" name="q6" value="c"> Toggle a CSS class that sets display to block.</label>
+      <p class="explain">The <code>open</code> attribute shows it non-modally, and CSS only changes the look. Modality comes from calling <code>showModal()</code>.</p>
+    </fieldset>
+
+    <p class="score" aria-live="polite"></p>
+  </form>
+
+  <div class="primary-source">
+    <p class="label">Read next (10–15 minutes)</p>
+    <p><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog"><strong>MDN: &lt;dialog&gt;: The Dialog element</strong></a></p>
+    <p>Read the description, the accessibility notes and the modal example. Then skim the <a href="https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/">APG Dialog (Modal) Pattern</a> keyboard table: it's the checklist for a hand-built modal.</p>
+  </div>
+
+  <div class="ask-me">
+    <p><strong>Stuck or curious?</strong> Ask me in the chat. For example: “Where should focus go in a delete confirmation?”, “How do I stop the page scrolling behind a modal?”, or “Mock-interview me: build a modal in React.”</p>
+  </div>
+
+  <p>The compressed version lives in the <a href="../reference/dialogs.html">Dialogs cheat sheet</a>, and your answer is in <a href="../reference/interview-answers.html">Interview answers</a>.</p>
+
+</main>
+
+<footer class="page-footer">
+  <nav aria-label="Lessons">
+    <a href="0008-aria-states-disclosure.html">← Lesson 8: ARIA states</a>
+    <a href="0010-tabs-roving-tabindex.html">Next: Lesson 10, Tabs and roving tabindex →</a>
+  </nav>
+</footer>
+
+<script src="../assets/quiz.js"></script>
+<script src="../assets/exercise.js"></script>
+<script src="../assets/exercise-scripts.js"></script>
+<script>
+  const opener = root => Array.from(root.querySelectorAll("button")).find(b => !b.closest("dialog, .modal"));
+  const theModal = root => root.querySelector("dialog, .modal");
+  const closeControl = d => Array.from(d.querySelectorAll("button, [onclick]")).pop();
+  const isModal = d => { try { return d.matches(":modal"); } catch (e) { return true; } };
+
+  A11yExercise.mount(document.getElementById("ex-dialog"), {
+    starter: `
+<button type="button" onclick="document.getElementById('terms').hidden = false">
+  Show terms
+</button>
+
+<div class="modal" id="terms" hidden>
+  <h2 id="terms-title">Terms of use</h2>
+  <p>Be kind. Share nothing confidential.</p>
+  <span class="fake-btn" onclick="this.parentElement.hidden = true">×</span>
+</div>`,
+    solution: `
+<button type="button" onclick="document.getElementById('terms').showModal()">
+  Show terms
+</button>
+
+<dialog id="terms" aria-labelledby="terms-title">
+  <h2 id="terms-title">Terms of use</h2>
+  <p>Be kind. Share nothing confidential.</p>
+  <form method="dialog">
+    <button>Close</button>
+  </form>
+</dialog>`,
+    checks: [
+      (root) => root.querySelector("dialog")
+        ? { pass: true, label: "Uses a native <dialog>" }
+        : { pass: false, label: "The modal is a <div>", why: "A div gives you none of the promises: no inert page, no Esc, no focus in or back. Use <dialog>." },
+
+      (root, A) => {
+        const d = theModal(root);
+        if (!d) return { pass: false, label: "Dialog: not found" };
+        const { name, source } = A.nameSource(d);
+        if (!name) return { pass: false, label: "Dialog has no accessible name", why: "Give it aria-labelledby=\"terms-title\" so AT says “Terms of use, dialog”." };
+        return source === "aria-labelledby"
+          ? { pass: true, label: `Dialog name “${name}” from aria-labelledby` }
+          : { pass: true, warn: true, label: `Dialog name “${name}” from ${source}`, why: "Works, but the heading is right there: point aria-labelledby at it (Lesson 2)." };
+      },
+
+      (root, A) => {
+        const d = theModal(root);
+        const c = d && closeControl(d);
+        if (!c) return { pass: false, label: "No close control inside the dialog" };
+        if (c.tagName !== "BUTTON") return { pass: false, label: `Close control is a <${c.tagName.toLowerCase()}>`, why: "Not focusable, no role, no keyboard (Lesson 1). Use <button>." };
+        const name = A.accessibleName(c);
+        if (!name || /^[×xX✕✖]$/.test(name)) return { pass: false, label: `Close button is named “${name || "nothing"}”`, why: "Name the function: visible text “Close”, or aria-label=\"Close\"." };
+        return { pass: true, label: `Close button named “${name}”` };
+      },
+
+      (root, A) => {
+        const d = root.querySelector("dialog");
+        const btn = opener(root);
+        if (!d || !btn) return { pass: false, label: "Behaviour: needs a <dialog> and an opener button" };
+        return A.keepFocus(() => {
+          btn.focus();
+          btn.click();
+          if (!d.open) return { pass: false, label: "Clicking “Show terms” didn't open the dialog", why: "Call showModal() on it from the button's onclick." };
+          if (!isModal(d)) { d.close(); return { pass: false, label: "It opened, but not as a modal", why: "show() and the open attribute are non-modal: no inert page, no Esc. Use showModal()." }; }
+          if (!d.contains(document.activeElement)) { d.close(); return { pass: false, label: "Focus didn't move into the dialog", why: "showModal() does this for you if there's a focusable element inside." }; }
+          const c = closeControl(d);
+          if (!c) { d.close(); return { pass: false, label: "No close button to press" }; }
+          c.click();
+          if (d.open) { d.close(); return { pass: false, label: "Pressing Close didn't close the dialog", why: "Wrap the button in <form method=\"dialog\">, or onclick=\"this.closest('dialog').close()\"." }; }
+          if (document.activeElement !== btn) return { pass: false, label: "Focus didn't return to “Show terms”", why: "Promise 5. Native dialogs restore focus on close(); check nothing else moves it." };
+          return { pass: true, label: "Opens as a modal, focus moves in, Close closes it, focus returns to “Show terms”", why: "Esc is built into showModal(): open it by hand and try." };
+        });
+      },
+
+      (root) => {
+        const d = root.querySelector("dialog");
+        if (!d) return { pass: true, label: "No redundant ARIA on the dialog" };
+        const extra = ["role", "aria-modal", "tabindex"].filter(a => d.hasAttribute(a));
+        return extra.length
+          ? { pass: true, warn: true, label: `Unneeded on a native dialog: ${extra.join(", ")}`, why: "Role and modality are built in; tabindex on <dialog> is discouraged (MDN)." }
+          : { pass: true, label: "No redundant ARIA on the dialog" };
+      }
+    ]
+  });
+</script>
+</body>
+</html>

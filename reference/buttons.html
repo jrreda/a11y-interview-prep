@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buttons cheat sheet · Web a11y reference</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body class="reference">
+<header class="page-header">
+  <nav class="course-nav" aria-label="Course">
+    <a href="../index.html">Course home</a>
+    <a href="interview-answers.html">Interview answers</a>
+    <a href="../lessons/0001-why-a-div-isnt-a-button.html">Lesson 1</a>
+  </nav>
+  <p class="kicker">Reference</p>
+  <h1>Buttons cheat sheet</h1>
+  <p class="subtitle">Role, name, focus, activation. From <a href="../lessons/0001-why-a-div-isnt-a-button.html">Lesson 1</a>.</p>
+</header>
+<main>
+<div class="columns">
+
+<section>
+<h2>The rule</h2>
+<p><strong>First rule of ARIA:</strong> if a native HTML element already has the semantics and behaviour you need, use it. (<a href="https://www.w3.org/TR/using-aria/#rule1">W3C Using ARIA</a>)</p>
+<pre class="good-code"><code>&lt;button type="button"&gt;Save&lt;/button&gt;</code></pre>
+<p>Button = does something. Link (<code>&lt;a href&gt;</code>) = goes somewhere.</p>
+</section>
+
+<section>
+<h2>What &lt;button&gt; gives you free</h2>
+<table>
+<thead><tr><th scope="col">Feature</th><th scope="col">&lt;button&gt;</th><th scope="col">&lt;div onclick&gt;</th></tr></thead>
+<tbody>
+<tr><td>Role “button”</td><td class="yes">Yes</td><td class="no">No</td></tr>
+<tr><td>In Tab order</td><td class="yes">Yes</td><td class="no">No</td></tr>
+<tr><td>Enter activates</td><td class="yes">Yes</td><td class="no">No</td></tr>
+<tr><td>Space activates</td><td class="yes">Yes</td><td class="no">No</td></tr>
+<tr><td>Name from content</td><td class="yes">Yes</td><td>Text only</td></tr>
+<tr><td><code>disabled</code> works</td><td class="yes">Yes</td><td class="no">No</td></tr>
+</tbody>
+</table>
+</section>
+
+<section>
+<h2>If you truly must use a div</h2>
+<pre class="bad-code"><code>&lt;div role="button" tabindex="0"
+  onclick="go()"
+  onkeydown="if (event.key==='Enter'||event.key===' ')
+    { event.preventDefault(); go(); }"&gt;Go&lt;/div&gt;</code></pre>
+<p>Role (announce) + <code>tabindex="0"</code> (focus) + key handler (activate). ARIA changes what's <em>announced</em>, never what the element <em>does</em>. Keys from <a href="https://www.w3.org/WAI/ARIA/apg/patterns/button/">APG Button pattern</a>.</p>
+</section>
+
+<section>
+<h2>Accessible name: common sources</h2>
+<ol>
+<li><code>aria-labelledby</code> (points to visible text by id)</li>
+<li><code>aria-label</code></li>
+<li>Element's own content (text, <code>alt</code> of images inside)</li>
+</ol>
+<p>Icon-only button? Add <code>aria-label="Delete draft"</code> or visually hidden text. Otherwise it's an <strong>empty button</strong>, a top-six error in the <a href="https://webaim.org/projects/million/2025">WebAIM Million</a>.</p>
+</section>
+
+<section>
+<h2>WCAG criteria (both Level A)</h2>
+<p><a href="https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html"><strong>2.1.1 Keyboard</strong></a>: all functionality operable by keyboard.</p>
+<p><a href="https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html"><strong>4.1.2 Name, Role, Value</strong></a>: UI components expose name, role, state to software.</p>
+</section>
+
+<section>
+<h2>Check it yourself</h2>
+<p><strong>Keyboard:</strong> Tab to it, press Enter, then Space.</p>
+<p><strong>DevTools:</strong> Inspect → Accessibility pane → read role and name. (<a href="https://developer.chrome.com/docs/devtools/accessibility/reference">Chrome docs</a>)</p>
+<p><strong>VoiceOver:</strong> <kbd>Cmd</kbd>+<kbd>F5</kbd> on/off; Tab to the control and listen for “…, button”. (<a href="https://webaim.org/articles/voiceover/">WebAIM guide</a>)</p>
+</section>
+
+</div>
+</main>
+</body>
+</html>

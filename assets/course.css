@@ -1,0 +1,368 @@
+/* a11y course — shared stylesheet. Every lesson and reference links this. */
+:root {
+  --paper: #fffff8;
+  --ink: #1d1d1b;
+  --muted: #5a5a55;        /* 6.9:1 on paper */
+  --rule: #d9d6c8;
+  --accent: #8a2d12;       /* 7.6:1 on paper */
+  --accent-soft: #f4e9df;
+  --good: #1d5e2b;
+  --good-soft: #e6f1e6;
+  --bad: #9b1c1c;
+  --bad-soft: #f8e4e1;
+  --code-bg: #f3f1e7;
+  --focus: #1a4fd6;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Charter, Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+html { font-size: 18px; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--serif);
+  line-height: 1.55;
+  counter-reset: sidenote;
+}
+
+main, .page-header, .page-footer {
+  width: min(92%, 1100px);
+  margin: 0 auto;
+}
+main > *, .page-header > *, .page-footer > * { max-width: 36rem; }
+main > .wide { max-width: 100%; }
+
+/* ---------- Header / nav ---------- */
+.page-header { padding: 2.5rem 0 0.5rem; }
+.course-nav {
+  font-family: var(--sans);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  display: flex; gap: 1.2rem; flex-wrap: wrap;
+}
+.course-nav a { color: var(--muted); }
+.kicker {
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 2rem 0 0.3rem;
+}
+h1 {
+  font-weight: 400;
+  font-size: 2.4rem;
+  line-height: 1.15;
+  margin: 0 0 0.6rem;
+}
+.subtitle { font-style: italic; color: var(--muted); font-size: 1.15rem; margin: 0 0 1.5rem; }
+
+h2 {
+  font-weight: 400;
+  font-style: italic;
+  font-size: 1.6rem;
+  margin: 2.8rem 0 0.6rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+}
+h3 { font-weight: 600; font-size: 1.05rem; margin: 1.6rem 0 0.4rem; }
+
+p, li { font-size: 1rem; }
+a { color: var(--accent); text-underline-offset: 2px; }
+a:hover { text-decoration-thickness: 2px; }
+strong { font-weight: 600; }
+
+/* Visible focus everywhere — this course practises what it teaches */
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* ---------- Sidenotes (Tufte) ---------- */
+.sidenote-ref { counter-increment: sidenote; }
+.sidenote-ref::after {
+  content: counter(sidenote);
+  font-family: var(--sans);
+  font-size: 0.65rem;
+  vertical-align: super;
+  color: var(--accent);
+  margin-left: 1px;
+}
+.sidenote {
+  float: right;
+  clear: right;
+  width: 15rem;
+  margin-right: -17.5rem;
+  margin-top: 0.2rem;
+  margin-bottom: 1rem;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.sidenote::before {
+  content: counter(sidenote) ". ";
+  font-family: var(--sans);
+  color: var(--accent);
+}
+@media (max-width: 1000px) {
+  .sidenote {
+    float: none; display: block; width: auto; margin: 0.4rem 0 1rem 1rem;
+    padding-left: 0.7rem; border-left: 2px solid var(--rule);
+  }
+}
+
+/* ---------- Callouts ---------- */
+.goal, .callout, .ask-me {
+  font-family: var(--sans);
+  font-size: 0.9rem;
+  padding: 0.9rem 1.1rem;
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  margin: 1.5rem 0;
+}
+.goal p, .callout p, .ask-me p { font-size: 0.9rem; margin: 0.3rem 0; }
+.goal strong:first-child, .ask-me strong:first-child { color: var(--accent); }
+.ask-me { border-left-color: var(--focus); background: #e9eefb; }
+
+.meta {
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  color: var(--muted);
+  display: flex; gap: 1.5rem; flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+/* ---------- Code ---------- */
+code, pre, textarea.code {
+  font-family: var(--mono);
+  font-size: 0.82rem;
+}
+:not(pre) > code { background: var(--code-bg); padding: 0.08em 0.3em; border-radius: 3px; }
+pre {
+  background: var(--code-bg);
+  padding: 0.9rem 1rem;
+  overflow-x: auto;
+  line-height: 1.45;
+  border-radius: 4px;
+}
+.bad-code { border-left: 3px solid var(--bad); }
+.good-code { border-left: 3px solid var(--good); }
+
+/* ---------- Tables ---------- */
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; margin: 1rem 0; }
+caption { text-align: left; font-style: italic; color: var(--muted); padding-bottom: 0.4rem; }
+th, td { text-align: left; padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-family: var(--sans); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 600; }
+td.yes { color: var(--good); font-weight: 600; }
+td.no { color: var(--bad); font-weight: 600; }
+
+/* ---------- Buttons (course UI) ---------- */
+.btn {
+  font-family: var(--sans);
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0.5rem 1rem;
+  border: 1.5px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.btn.secondary { background: transparent; color: var(--ink); }
+.btn:hover { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+
+/* ---------- Demo panel ---------- */
+.demo {
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 1.2rem;
+  margin: 1.5rem 0;
+  font-family: var(--sans);
+  background: #fff;
+}
+.demo-row { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; margin-bottom: 0.8rem; }
+.demo .fake-btn, .demo button.real,
+.preview .fake-btn, .preview button {
+  font: 600 0.9rem var(--sans);
+  padding: 0.55rem 1.1rem;
+  border-radius: 4px;
+  background: #2a6b3c;
+  color: #fff;
+  border: 0;
+  cursor: pointer;
+  user-select: none;
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  margin-right: 0.5rem;
+}
+.toolbar { display: flex; gap: 0.5rem; align-items: center; }
+.log {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  background: var(--code-bg);
+  padding: 0.6rem 0.8rem;
+  min-height: 4.5rem;
+  max-height: 9rem;
+  overflow-y: auto;
+  border-radius: 4px;
+  margin: 0;
+  list-style: none;
+}
+.log li { font-size: 0.78rem; margin: 0.1rem 0; }
+
+/* ---------- Quiz component ---------- */
+.quiz { margin: 1.5rem 0; }
+.quiz fieldset {
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 1rem 1.2rem 0.8rem;
+  margin: 0 0 1.2rem;
+  font-family: var(--sans);
+  background: #fff;
+}
+.quiz legend {
+  font-family: var(--serif);
+  font-size: 1rem;
+  padding: 0 0.4rem;
+  font-weight: 600;
+}
+.quiz legend code { font-weight: 400; }
+.quiz label {
+  display: flex; gap: 0.6rem; align-items: baseline;
+  padding: 0.4rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.quiz label:hover { background: var(--code-bg); }
+.quiz label.is-correct { background: var(--good-soft); }
+.quiz label.is-wrong { background: var(--bad-soft); }
+.quiz .feedback { font-size: 0.88rem; margin: 0.6rem 0 0.2rem; min-height: 1.2em; }
+.quiz .feedback.good { color: var(--good); }
+.quiz .feedback.bad { color: var(--bad); }
+.quiz .explain { display: none; font-size: 0.85rem; color: var(--muted); margin: 0.3rem 0 0; }
+.quiz fieldset.answered .explain { display: block; }
+.quiz .score { font-family: var(--sans); font-weight: 600; }
+
+/* ---------- Exercise component ---------- */
+.exercise {
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  margin: 1.5rem 0;
+  background: #fff;
+  font-family: var(--sans);
+}
+.exercise-grid { display: grid; grid-template-columns: 1fr 1fr; }
+@media (max-width: 760px) { .exercise-grid { grid-template-columns: 1fr; } }
+.exercise-pane { padding: 1rem; }
+.exercise-pane + .exercise-pane { border-left: 1px solid var(--rule); }
+@media (max-width: 760px) { .exercise-pane + .exercise-pane { border-left: 0; border-top: 1px solid var(--rule); } }
+.exercise h3 { font-family: var(--sans); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 0.5rem; }
+.exercise textarea.code {
+  width: 100%;
+  min-height: 14rem;
+  padding: 0.7rem;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--code-bg);
+  line-height: 1.5;
+  resize: vertical;
+  color: var(--ink);
+}
+.exercise .preview { min-height: 4rem; padding: 0.8rem; border: 1px dashed var(--rule); border-radius: 4px; margin-bottom: 0.8rem; }
+.exercise .actions { display: flex; gap: 0.6rem; margin-top: 0.7rem; }
+.checks { list-style: none; padding: 0; margin: 0.8rem 0 0; }
+.checks li { font-size: 0.85rem; padding: 0.35rem 0 0.35rem 1.6rem; position: relative; }
+.checks li::before { position: absolute; left: 0; font-weight: 700; }
+.checks li.pass::before { content: "✓"; color: var(--good); }
+.checks li.fail::before { content: "✗"; color: var(--bad); }
+.checks li.warn::before { content: "!"; color: #8a5a00; }
+.checks li .why { display: block; color: var(--muted); font-size: 0.8rem; }
+
+/* ---------- Model answer (details) ---------- */
+details.reveal {
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 0.7rem 1rem;
+  margin: 1rem 0;
+  background: #fff;
+}
+details.reveal summary { cursor: pointer; font-family: var(--sans); font-weight: 600; font-size: 0.9rem; }
+details.reveal[open] summary { margin-bottom: 0.6rem; }
+textarea.attempt {
+  width: 100%; min-height: 7rem; padding: 0.7rem;
+  font: 0.95rem var(--serif); line-height: 1.5;
+  border: 1px solid var(--rule); border-radius: 4px; background: #fff; color: var(--ink);
+}
+label.attempt-label { display: block; font-family: var(--sans); font-size: 0.85rem; font-weight: 600; margin-bottom: 0.4rem; }
+
+/* ---------- Primary source card ---------- */
+.primary-source {
+  border: 1.5px solid var(--ink);
+  padding: 1rem 1.2rem;
+  margin: 1.5rem 0;
+}
+.primary-source .label { font-family: var(--sans); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin: 0 0 0.3rem; }
+.primary-source p { margin: 0.25rem 0; }
+
+.page-footer {
+  margin-top: 4rem;
+  padding: 1.5rem 0 3rem;
+  border-top: 1px solid var(--rule);
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.page-footer nav { display: flex; justify-content: space-between; gap: 1rem; max-width: 100%; }
+
+.visually-hidden {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ---------- Reference sheets: denser ---------- */
+body.reference main > * { max-width: 100%; }
+body.reference .columns { columns: 2 22rem; column-gap: 2.5rem; }
+body.reference .columns > section { break-inside: avoid; margin-bottom: 1.5rem; }
+body.reference h2 { font-size: 1.25rem; margin-top: 1.5rem; }
+
+/* ---------- Print ---------- */
+@media print {
+  html { font-size: 11pt; }
+  body { background: #fff; }
+  .course-nav, .actions, .btn, .no-print, .ask-me { display: none !important; }
+  main > * { max-width: 100%; }
+  .sidenote { float: none; display: block; width: auto; margin: 0.2rem 0 0.6rem 1rem; }
+  details.reveal { border: 0; padding: 0; }
+  details.reveal > *:not(summary) { display: block; }
+  a { color: var(--ink); }
+  a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 0.75em; color: var(--muted); word-break: break-all; }
+  h2 { break-after: avoid; }
+  pre, table, fieldset, section { break-inside: avoid; }
+}
+
+/* Skip link: hidden until focused */
+a.visually-hidden:focus {
+  position: fixed !important; top: 0.5rem; left: 0.5rem;
+  width: auto; height: auto; clip: auto; margin: 0; padding: 0.5rem 0.9rem;
+  background: var(--ink); color: var(--paper); z-index: 10; font-family: var(--sans);
+}
+kbd {
+  font-family: var(--sans); font-size: 0.75rem;
+  border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 3px;
+  padding: 0.05em 0.35em; background: #fff;
+}
+h1 code, h2 code, h3 code { font-size: 0.8em; background: none; padding: 0; }
+
+/* Form controls inside exercise previews */
+.preview form { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+.preview label { font: 600 0.85rem var(--sans); }
+.preview input[type="search"], .preview input[type="text"], .preview input[type="email"] {
+  font: 0.9rem var(--sans); padding: 0.5rem 0.6rem;
+  border: 1.5px solid var(--muted); border-radius: 4px; background: #fff; color: var(--ink);
+}

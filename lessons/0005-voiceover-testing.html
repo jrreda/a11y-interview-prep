@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 5 · Testing with VoiceOver · Web a11y</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+
+<a class="visually-hidden" href="#main">Skip to lesson</a>
+
+<header class="page-header">
+  <nav class="course-nav" aria-label="Course">
+    <a href="../index.html">Course home</a>
+    <a href="../reference/interview-answers.html">Interview answers</a>
+    <a href="../reference/voiceover.html">VoiceOver cheat sheet</a>
+  </nav>
+  <p class="kicker">Lesson 5 · about 30 minutes · hands on</p>
+  <h1>Testing with VoiceOver</h1>
+  <p class="subtitle">The dozen keys you actually need, and a five-step script for testing any component by ear.</p>
+</header>
+
+<main id="main">
+
+  <div class="goal">
+    <p><strong>Your win today:</strong> find six planted bugs in a small shop page using only VoiceOver and your ears, and describe a repeatable screen reader test in an interview.</p>
+  </div>
+
+  <div class="callout">
+    <p><strong>This is a skills lesson.</strong> Use <strong>Safari</strong> and headphones if you're not alone. Expect it to feel slow and clumsy at first; that's normal, and it's exactly the experience interviewers want to hear you've had.</p>
+  </div>
+
+  <h2>0 · Warm-up from Lessons 2–4</h2>
+
+  <form class="quiz" data-quiz>
+    <fieldset>
+      <legend>W1. Which element creates the <em>banner</em> landmark?</legend>
+      <label><input type="radio" name="w1" value="a"> &lt;nav&gt; at page level</label>
+      <label><input type="radio" name="w1" value="b"> &lt;aside&gt; at page level</label>
+      <label><input type="radio" name="w1" value="c" data-correct> &lt;header&gt; at page level</label>
+      <p class="explain">Lesson 4. Page-level header → banner, footer → contentinfo.</p>
+    </fieldset>
+    <fieldset>
+      <legend>W2. Which criterion does <code>button:focus { outline: none }</code> break?</legend>
+      <label><input type="radio" name="w2" value="a" data-correct> 2.4.7 Focus Visible</label>
+      <label><input type="radio" name="w2" value="b"> 2.4.2 Page Titled</label>
+      <label><input type="radio" name="w2" value="c"> 2.4.1 Bypass Blocks</label>
+      <p class="explain">Lesson 3. Level AA. Restyle with <code>:focus-visible</code> instead of removing it.</p>
+    </fieldset>
+    <fieldset>
+      <legend>W3. An <code>&lt;input&gt;</code> has only a <code>placeholder</code>. Where does its accessible name come from?</legend>
+      <label><input type="radio" name="w3" value="a"> From its type attribute, such as email or text.</label>
+      <label><input type="radio" name="w3" value="b" data-correct> From the browser's fallback, a last-resort name source.</label>
+      <label><input type="radio" name="w3" value="c"> From the nearest heading above it on the page.</label>
+      <p class="explain">Lesson 2: row 5 of the name-source order. It works by accident and vanishes visually once the user types.</p>
+    </fieldset>
+    <p class="score" aria-live="polite"></p>
+  </form>
+
+  <h2>1 · Set up (5 minutes, once)</h2>
+
+  <ol>
+    <li><strong>Safari › Settings › Advanced:</strong> tick “Press Tab to highlight each item on a webpage”. Without it, Safari's Tab only visits form fields.<span class="sidenote-ref"></span><span class="sidenote">WebAIM, <a href="https://webaim.org/articles/voiceover/">Using VoiceOver to Evaluate Web Accessibility</a>: VoiceOver works best with Safari, and keyboard access needs enabling first.</span></li>
+    <li><strong>Turn VoiceOver on and off:</strong> <kbd>Cmd</kbd>+<kbd>F5</kbd>. Try it now, then turn it off again.<span class="sidenote-ref"></span><span class="sidenote">Apple, <a href="https://support.apple.com/guide/voiceover/vo2682/mac">Turn VoiceOver on or off</a>. On some keyboards you also hold <kbd>Fn</kbd>.</span></li>
+    <li><strong>Learn the panic button:</strong> <kbd>Control</kbd> on its own pauses speech; press it again to resume.</li>
+    <li><strong>Meet the VO key:</strong> <kbd>Control</kbd>+<kbd>Option</kbd> held together (or <kbd>Caps Lock</kbd>). Every command below starts with it, written “VO”.<span class="sidenote-ref"></span><span class="sidenote">Apple, <a href="https://support.apple.com/guide/voiceover/vo2681/mac">Control your Mac using keyboard commands with VoiceOver</a>.</span></li>
+  </ol>
+
+  <h2>2 · The keys you need</h2>
+
+  <table>
+    <caption>VoiceOver on macOS, web testing subset (VO = Control + Option)</caption>
+    <thead><tr><th scope="col">Do this</th><th scope="col">Keys</th><th scope="col">What it tests</th></tr></thead>
+    <tbody>
+      <tr><td>Next / previous focusable</td><td><kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>Keyboard reach, focus order</td></tr>
+      <tr><td>Next / previous item (anything)</td><td>VO+<kbd>→</kbd> / VO+<kbd>←</kbd></td><td>Reading order, text, images</td></tr>
+      <tr><td>Activate</td><td>VO+<kbd>Space</kbd></td><td>Does it do anything?</td></tr>
+      <tr><td>Read from here to the end</td><td>VO+<kbd>A</kbd></td><td>The whole page, linearly</td></tr>
+      <tr><td>Stop talking</td><td><kbd>Control</kbd></td><td>Your sanity</td></tr>
+      <tr><td>Open the rotor</td><td>VO+<kbd>U</kbd>, then <kbd>←</kbd>/<kbd>→</kbd> to switch lists</td><td>Headings, landmarks, links, form controls</td></tr>
+      <tr><td>Next heading / form control</td><td>VO+<kbd>Cmd</kbd>+<kbd>H</kbd> / VO+<kbd>Cmd</kbd>+<kbd>J</kbd></td><td>Structure</td></tr>
+      <tr><td>Enter / leave a group</td><td>VO+<kbd>Shift</kbd>+<kbd>↓</kbd> / VO+<kbd>Shift</kbd>+<kbd>↑</kbd></td><td>Tables, groups, some widgets</td></tr>
+    </tbody>
+  </table>
+  <p>Sources: Apple's <a href="https://support.apple.com/guide/voiceover/vo27972/mac">VoiceOver web commands</a> and <a href="https://support.apple.com/guide/voiceover/cpvokys07/mac">interaction commands</a>, and WebAIM's guide (VO+A, Control). The rotor lists depend on where you are; on a web page you'll see headings, links, landmarks and form controls.</p>
+
+  <h3>Tab and VO-arrows test different things</h3>
+  <p><kbd>Tab</kbd> only visits focusable elements, exactly like a keyboard user. VO+arrows move the <em>VoiceOver cursor</em> through everything, including plain text, headings and images. A good test uses both: Tab to check you can <em>operate</em> it, VO+arrows to check you can <em>understand</em> it.</p>
+
+  <h2>3 · A five-step test for any component</h2>
+
+  <ol>
+    <li><strong>Tab to it.</strong> Is it reached at all, in a sensible order? Is it announced as <em>name, role</em> and any <em>state</em> (Lessons 1–2)?</li>
+    <li><strong>Operate it.</strong> Press Enter and Space, then VO+Space. Does it work? Is the new state or result announced?</li>
+    <li><strong>Read around it.</strong> VO+arrows before and after. Do labels, images and text make sense, in order?</li>
+    <li><strong>Check the rotor.</strong> VO+U. Do its headings, links and form controls make sense <em>out of context</em>, as a list?</li>
+    <li><strong>Check what happens next.</strong> After an action, where is focus, and was anything that changed announced?</li>
+  </ol>
+  <p>Then the honest caveat: VoiceOver isn't the only screen reader, and results differ between VoiceOver, NVDA and JAWS, so a VoiceOver pass doesn't guarantee the others.<span class="sidenote-ref"></span><span class="sidenote">WebAIM, <a href="https://webaim.org/blog/three-things-voiceover/">Three things VoiceOver users should know</a>, on differences from Windows screen readers.</span> Mentioning that in an interview signals real experience.</p>
+
+  <h2>4 · Find the bugs</h2>
+
+  <p>Below is a tiny shop page with <strong>six</strong> planted bugs from Lessons 1–4. Don't read the code, and try not to look closely: turn on VoiceOver and use the five steps. Tab through it, VO+arrow through it, and open the rotor's headings, links and form controls lists while you're inside it. Note what sounds wrong.</p>
+
+  <section class="demo" aria-labelledby="shop-h" id="practice-shop">
+    <h3 id="shop-h" style="margin-top:0">Practice shop: Lemon olive oil</h3>
+    <div class="demo-row">
+      <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' fill='%23f4e9df'/%3E%3Crect x='38' y='14' width='20' height='14' fill='%232a6b3c'/%3E%3Crect x='30' y='28' width='36' height='58' rx='8' fill='%23d9c24a'/%3E%3Ccircle cx='48' cy='58' r='12' fill='%23fffff8'/%3E%3C/svg%3E" alt="IMG_2041.jpg" width="96" height="96">
+      <div>
+        <p style="margin:0 0 .5rem">€12.50 · 500 ml</p>
+        <div class="demo-row" style="margin:0">
+          <div class="fake-btn" onclick="shopAddToCart(this)">Add to cart</div>
+          <button class="real" type="button" onclick="shopToggleFavourite(this)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14s-6-3.6-6-8a3.2 3.2 0 0 1 6-1.6A3.2 3.2 0 0 1 14 6c0 4.4-6 8-6 8z" fill="currentColor"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <p><b>Reviews</b></p>
+    <p>“Lovely on salads, bright and peppery.” <a href="#practice-shop">Read more</a></p>
+    <p>“Too bitter for me, but well made.” <a href="#practice-shop">Read more</a></p>
+    <p style="margin-bottom:.3rem">Get deals by email</p>
+    <input type="email" style="font:inherit;padding:.4rem .5rem">
+  </section>
+
+  <h3>What did you hear?</h3>
+  <p>Answer from what you <em>heard</em>, not what you can see in the code. Each answer points at one bug.</p>
+
+  <form class="quiz" data-quiz>
+    <fieldset>
+      <legend>H1. When you Tabbed to the heart icon, what was missing?</legend>
+      <label><input type="radio" name="h1" value="a"> Its role: you heard a name, but no role.</label>
+      <label><input type="radio" name="h1" value="b" data-correct> Its name: you heard the role, and nothing else.</label>
+      <label><input type="radio" name="h1" value="c"> Nothing: it said what it does and its role.</label>
+      <p class="explain">An empty button (Lesson 2). Fix: <code>aria-label="Add to favourites"</code>, and since it toggles, <code>aria-pressed</code> (Lesson 8).</p>
+    </fieldset>
+    <fieldset>
+      <legend>H2. What happened when you used Tab to reach “Add to cart”?</legend>
+      <label><input type="radio" name="h2" value="a" data-correct> Focus skipped it; only VO arrows read its text.</label>
+      <label><input type="radio" name="h2" value="b"> It was announced as a button and worked fine.</label>
+      <label><input type="radio" name="h2" value="c"> VoiceOver read it twice, once as link and button.</label>
+      <p class="explain">The Lesson 1 bug: a <code>&lt;div onclick&gt;</code>. VO+arrows reach it as plain text, which is why you need both Tab and arrows to test.</p>
+    </fieldset>
+    <fieldset>
+      <legend>H3. In the rotor's headings list, was “Reviews” there?</legend>
+      <label><input type="radio" name="h3" value="a"> Yes, as a level two heading under price.</label>
+      <label><input type="radio" name="h3" value="b"> Yes, though listed as a level six heading.</label>
+      <label><input type="radio" name="h3" value="c" data-correct> No: bold text isn't a heading to AT.</label>
+      <p class="explain">A fake heading (Lesson 4, 1.3.1). Fix: <code>&lt;h4&gt;Reviews&lt;/h4&gt;</code>, one level below the shop's <code>h3</code>.</p>
+    </fieldset>
+    <fieldset>
+      <legend>H4. What did VoiceOver read for the product photo?</legend>
+      <label><input type="radio" name="h4" value="a"> Nothing at all, because it was marked decorative.</label>
+      <label><input type="radio" name="h4" value="b" data-correct> A file name, telling the user nothing useful.</label>
+      <label><input type="radio" name="h4" value="c"> A clear description of the lemon olive oil.</label>
+      <p class="explain">Bad <code>alt</code> text, common when a CMS fills it from the upload. Lesson 6 covers writing good alt text; here, “Lemon olive oil, 500 ml bottle”.</p>
+    </fieldset>
+    <fieldset>
+      <legend>H5. What did you hear on the email field?</legend>
+      <label><input type="radio" name="h5" value="a"> The visible text and its role, as intended.</label>
+      <label><input type="radio" name="h5" value="b"> A warning that the email address is required.</label>
+      <label><input type="radio" name="h5" value="c" data-correct> Only its role: the field has no name.</label>
+      <p class="explain">“Get deals by email” sits next to the field but isn't connected to it. Fix: make it a <code>&lt;label for&gt;</code> (Lesson 2).</p>
+    </fieldset>
+    <fieldset>
+      <legend>H6. In the rotor's links list, what was wrong?</legend>
+      <label><input type="radio" name="h6" value="a" data-correct> Two links say Read more, so they're indistinguishable.</label>
+      <label><input type="radio" name="h6" value="b"> Links are missing, because they use buttons instead.</label>
+      <label><input type="radio" name="h6" value="c"> Each link is read twice, including its address.</label>
+      <p class="explain">Fine visually, useless as a list. Out of context, link text should say where it goes; see <a href="https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html">2.4.4 Link Purpose (In Context)</a>. Fix: make each link unique, e.g. “Read the full review: Lovely on salads”.</p>
+    </fieldset>
+    <p class="score" aria-live="polite"></p>
+  </form>
+
+  <details class="reveal">
+    <summary>Show all six bugs and their fixes</summary>
+    <ol>
+      <li><strong>“Add to cart” is a <code>&lt;div onclick&gt;</code></strong>: no role, no Tab stop. → <code>&lt;button type="button"&gt;</code>. (2.1.1, 4.1.2)</li>
+      <li><strong>Heart button has no accessible name.</strong> → <code>aria-label="Add to favourites"</code> plus <code>aria-pressed</code>. (4.1.2)</li>
+      <li><strong>Image alt is a file name.</strong> → describe it: <code>alt="Lemon olive oil, 500 ml bottle"</code>. (1.1.1)</li>
+      <li><strong>“Reviews” is bold text, not a heading.</strong> → <code>&lt;h4&gt;</code>. (1.3.1)</li>
+      <li><strong>Two identical “Read more” links.</strong> → unique, descriptive link text. (2.4.4)</li>
+      <li><strong>Email field has no name.</strong> → <code>&lt;label for="deals-email"&gt;Get deals by email&lt;/label&gt;</code>. (1.3.1, 3.3.2, 4.1.2)</li>
+    </ol>
+    <p>Found four or more by ear? That's a real skill: you can now test, not just read code.</p>
+  </details>
+
+  <h2>5 · Say it out loud</h2>
+
+  <p><strong>Without scrolling up</strong>, answer in about 30 seconds. Then compare.</p>
+
+  <label class="attempt-label" for="attempt">“Walk me through how you'd test a new component with a screen reader.”</label>
+  <textarea class="attempt" id="attempt" placeholder="Your answer…"></textarea>
+
+  <details class="reveal">
+    <summary>Show a model answer</summary>
+    <p>“On a Mac I use <strong>VoiceOver with Safari</strong>, the pairing it works best with. First I <strong>Tab</strong> to the component: is it reachable, in a sensible order, and announced with the right <strong>name, role and state</strong>? Then I <strong>operate it</strong> with Enter, Space and VO+Space, and listen for the new state or result. Then I move with <strong>VO+arrows</strong> to check the surrounding content reads in order, because Tab only visits focusable things. I open the <strong>rotor</strong> to check headings, links and form controls make sense as lists, out of context. Finally I check <strong>what happens after</strong> an action: where focus went and whether changes were announced. And I don't stop at VoiceOver: results differ between screen readers, so I'd also check <strong>NVDA</strong> on Windows, and screen reader testing sits alongside keyboard, zoom and automated checks.”</p>
+    <p>Check yourself: did you mention <em>Safari pairing</em>, <em>Tab vs VO-arrows</em>, <em>name/role/state</em>, <em>the rotor</em>, and <em>other screen readers</em>? Three of five is a pass.</p>
+  </details>
+
+  <h2>6 · Quick retrieval quiz</h2>
+
+  <form class="quiz" data-quiz>
+    <fieldset>
+      <legend>1. What is the VO key by default?</legend>
+      <label><input type="radio" name="q1" value="a"> Command and Shift, or the Fn key.</label>
+      <label><input type="radio" name="q1" value="b" data-correct> Control and Option, or Caps Lock.</label>
+      <label><input type="radio" name="q1" value="c"> Option and Shift, or the Tab key.</label>
+      <p class="explain">Hold Control+Option together, or use Caps Lock, then add the command key.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>2. What's the difference between Tab and VO+Right Arrow?</legend>
+      <label><input type="radio" name="q2" value="a"> Tab reads every element; VO arrows only reach links.</label>
+      <label><input type="radio" name="q2" value="b"> They're identical; VO arrows are just a slower version.</label>
+      <label><input type="radio" name="q2" value="c" data-correct> Tab reaches focusable items; VO arrows reach all content.</label>
+      <p class="explain">That's why the fake “Add to cart” div was invisible to Tab but readable with arrows.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>3. Which command opens the rotor?</legend>
+      <label><input type="radio" name="q3" value="a" data-correct> VO+U</label>
+      <label><input type="radio" name="q3" value="b"> VO+A</label>
+      <label><input type="radio" name="q3" value="c"> VO+H</label>
+      <p class="explain">VO+A reads from the cursor to the end. In the rotor, Left/Right Arrow switches between lists.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>4. Your button is announced only as “button”. What's missing?</legend>
+      <label><input type="radio" name="q4" value="a" data-correct> Its accessible name, so nobody knows what it does.</label>
+      <label><input type="radio" name="q4" value="b"> Its role, so nobody knows it can be pressed.</label>
+      <label><input type="radio" name="q4" value="c"> Its state, so nobody knows if it's turned on.</label>
+      <p class="explain">The role (“button”) is there; the name isn't. Usually an icon-only button.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>5. Why test with more than VoiceOver?</legend>
+      <label><input type="radio" name="q5" value="a"> VoiceOver can't read web pages, only native Mac apps.</label>
+      <label><input type="radio" name="q5" value="b"> WCAG requires testing with at least three screen readers.</label>
+      <label><input type="radio" name="q5" value="c" data-correct> Screen readers differ, so VoiceOver alone can mislead you.</label>
+      <p class="explain">WCAG doesn't name any screen reader. But support varies, so teams usually also test NVDA (free, Windows).</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>6. Which browser does WebAIM recommend pairing with VoiceOver on a Mac?</legend>
+      <label><input type="radio" name="q6" value="a"> Chrome</label>
+      <label><input type="radio" name="q6" value="b" data-correct> Safari</label>
+      <label><input type="radio" name="q6" value="c"> Firefox</label>
+      <p class="explain">VoiceOver currently works best with Safari; other browsers can introduce errors that aren't your code's fault.</p>
+    </fieldset>
+
+    <p class="score" aria-live="polite"></p>
+  </form>
+
+  <div class="primary-source">
+    <p class="label">Read next (15 minutes)</p>
+    <p><a href="https://webaim.org/articles/voiceover/"><strong>WebAIM: Using VoiceOver to Evaluate Web Accessibility</strong></a></p>
+    <p>The practical tester's guide: setup, the essential commands, the rotor, and what to listen for. Keep Apple's <a href="https://support.apple.com/guide/voiceover/vo27972/mac">VoiceOver web commands</a> open as the official key list.</p>
+  </div>
+
+  <div class="ask-me">
+    <p><strong>Stuck or curious?</strong> Ask me in the chat. For example: “VoiceOver says something different from your answers, why?”, “How do I set up NVDA on a Windows VM?”, or “What's Quick Nav?” If a key didn't work, tell me your macOS version.</p>
+  </div>
+
+  <p>Keep the <a href="../reference/voiceover.html">VoiceOver cheat sheet</a> next to you for the next few lessons; each one has something worth listening to. Your answer is in <a href="../reference/interview-answers.html">Interview answers</a>.</p>
+
+</main>
+
+<footer class="page-footer">
+  <nav aria-label="Lessons">
+    <a href="0004-headings-landmarks.html">← Lesson 4: Page structure</a>
+    <a href="0006-alt-text.html">Next: Lesson 6, Images and alt text →</a>
+  </nav>
+</footer>
+
+<script>
+  // Practice shop behaviour (intentionally buggy markup, working script)
+  function shopAddToCart(el) { el.textContent = "Added ✓"; }
+  function shopToggleFavourite(el) { el.style.background = el.style.background ? "" : "#8a2d12"; }
+</script>
+<script src="../assets/quiz.js"></script>
+</body>
+</html>

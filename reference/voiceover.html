@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VoiceOver cheat sheet · Web a11y reference</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body class="reference">
+<header class="page-header">
+  <nav class="course-nav" aria-label="Course">
+    <a href="../index.html">Course home</a>
+    <a href="interview-answers.html">Interview answers</a>
+    <a href="../lessons/0005-voiceover-testing.html">Lesson 5</a>
+  </nav>
+  <p class="kicker">Reference</p>
+  <h1>VoiceOver cheat sheet</h1>
+  <p class="subtitle">macOS, web testing. From <a href="../lessons/0005-voiceover-testing.html">Lesson 5</a>.</p>
+</header>
+<main>
+<div class="columns">
+
+<section>
+<h2>Setup</h2>
+<ul>
+<li>Use <strong>Safari</strong> (<a href="https://webaim.org/articles/voiceover/">WebAIM</a>)</li>
+<li>Safari › Settings › Advanced › “Press Tab to highlight each item on a webpage”</li>
+<li>On/off: <kbd>Cmd</kbd>+<kbd>F5</kbd> (<a href="https://support.apple.com/guide/voiceover/vo2682/mac">Apple</a>)</li>
+<li>Pause speech: <kbd>Control</kbd></li>
+<li><strong>VO</strong> = <kbd>Control</kbd>+<kbd>Option</kbd>, or <kbd>Caps Lock</kbd></li>
+</ul>
+</section>
+
+<section>
+<h2>Keys</h2>
+<table>
+<thead><tr><th scope="col">Action</th><th scope="col">Keys</th></tr></thead>
+<tbody>
+<tr><td>Next focusable</td><td><kbd>Tab</kbd></td></tr>
+<tr><td>Next / previous item</td><td>VO+<kbd>→</kbd> / VO+<kbd>←</kbd></td></tr>
+<tr><td>Activate</td><td>VO+<kbd>Space</kbd></td></tr>
+<tr><td>Read to end</td><td>VO+<kbd>A</kbd></td></tr>
+<tr><td>Rotor</td><td>VO+<kbd>U</kbd>, <kbd>←</kbd>/<kbd>→</kbd> lists</td></tr>
+<tr><td>Next heading</td><td>VO+<kbd>Cmd</kbd>+<kbd>H</kbd></td></tr>
+<tr><td>Next form control</td><td>VO+<kbd>Cmd</kbd>+<kbd>J</kbd></td></tr>
+<tr><td>Enter / leave group</td><td>VO+<kbd>Shift</kbd>+<kbd>↓</kbd> / <kbd>↑</kbd></td></tr>
+<tr><td>Add Shift for previous</td><td>e.g. VO+<kbd>Shift</kbd>+<kbd>Cmd</kbd>+<kbd>H</kbd></td></tr>
+</tbody>
+</table>
+<p>Official lists: <a href="https://support.apple.com/guide/voiceover/vo27972/mac">web commands</a>, <a href="https://support.apple.com/guide/voiceover/cpvokys07/mac">interaction commands</a>.</p>
+</section>
+
+<section>
+<h2>Five-step component test</h2>
+<ol>
+<li><strong>Tab to it</strong>: reached? announced as name, role, state?</li>
+<li><strong>Operate it</strong>: Enter, Space, VO+Space. Result announced?</li>
+<li><strong>Read around it</strong>: VO+arrows; labels, images, order.</li>
+<li><strong>Rotor</strong>: headings, links, controls make sense as lists?</li>
+<li><strong>Afterwards</strong>: where is focus? Were changes announced?</li>
+</ol>
+</section>
+
+<section>
+<h2>Tab vs VO cursor</h2>
+<p><kbd>Tab</kbd> = focusable things only (keyboard reach). VO+arrows = everything (reading). Test with both.</p>
+</section>
+
+<section>
+<h2>What to listen for</h2>
+<ul>
+<li>“button” alone → missing name</li>
+<li>Text with no role → fake control</li>
+<li>File names → bad alt</li>
+<li>“edit text” alone → unlabelled field</li>
+<li>Heading missing from rotor → fake heading</li>
+<li>Repeated “Read more” → vague links (<a href="https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html">2.4.4</a>)</li>
+</ul>
+</section>
+
+<section>
+<h2>Beyond VoiceOver</h2>
+<p>Screen readers differ (<a href="https://webaim.org/blog/three-things-voiceover/">WebAIM</a>). Also test NVDA (free, Windows). Screen reader testing complements keyboard, zoom and automated checks; it doesn't replace them.</p>
+</section>
+
+</div>
+</main>
+</body>
+</html>

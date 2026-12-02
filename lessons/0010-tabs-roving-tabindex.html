@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 10 · Tabs and roving tabindex · Web a11y</title>
+<link rel="stylesheet" href="../assets/course.css">
+<style>
+  /* Lesson-only: tabs look inside the exercise preview */
+  #ex-tabs textarea.code { min-height: 30rem; }
+  .preview .tablist, .preview [role="tablist"] { display: flex; gap: 0.3rem; border-bottom: 2px solid var(--rule); padding-bottom: 0.4rem; margin-bottom: 0.6rem; }
+  .preview .tab { margin-right: 0; background: #fff; color: var(--ink); border: 1.5px solid var(--muted); }
+  .preview .tab[aria-selected="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .preview .panel { font-size: 0.9rem; padding: 0.3rem 0.2rem; }
+</style>
+</head>
+<body>
+
+<a class="visually-hidden" href="#main">Skip to lesson</a>
+
+<header class="page-header">
+  <nav class="course-nav" aria-label="Course">
+    <a href="../index.html">Course home</a>
+    <a href="../reference/interview-answers.html">Interview answers</a>
+    <a href="../reference/tabs.html">Tabs cheat sheet</a>
+  </nav>
+  <p class="kicker">Lesson 10 · about 30 minutes</p>
+  <h1>Tabs and roving tabindex</h1>
+  <p class="subtitle">Your first widget where arrow keys, not Tab, move focus. The pattern behind tabs, toolbars, menus and radio groups.</p>
+</header>
+
+<main id="main">
+
+  <div class="goal">
+    <p><strong>Your win today:</strong> build tabs that follow the W3C pattern (roles, <code>aria-selected</code>, arrow keys, one Tab stop) and explain roving tabindex in one sentence.</p>
+  </div>
+
+  <h2>0 · Warm-up</h2>
+  <p>From memory, mixing earlier lessons. No peeking.</p>
+
+  <form class="quiz" data-quiz>
+    <fieldset>
+      <legend>W1. What does <code>showModal()</code> do to the rest of the page?</legend>
+      <label><input type="radio" name="w1" value="a"> Nothing at all; it only draws a dark backdrop behind.</label>
+      <label><input type="radio" name="w1" value="b"> Hides it visually, but screen readers can still reach it.</label>
+      <label><input type="radio" name="w1" value="c" data-correct> Makes it inert: nothing behind can be focused or clicked.</label>
+      <p class="explain">From <a href="0009-modal-dialogs.html">Lesson 9</a>: that inert background is why you don't hand-roll a focus trap on a native modal.</p>
+    </fieldset>
+    <fieldset>
+      <legend>W2. Why does <code>role="tab"</code> on a <code>&lt;div&gt;</code> still need JavaScript for the keyboard?</legend>
+      <label><input type="radio" name="w2" value="a" data-correct> ARIA changes what is announced, never how it behaves.</label>
+      <label><input type="radio" name="w2" value="b"> Divs ignore all ARIA roles unless they have tabindex.</label>
+      <label><input type="radio" name="w2" value="c"> Screen readers block keyboard events on any ARIA role.</label>
+      <p class="explain">From <a href="0001-why-a-div-isnt-a-button.html">Lesson 1</a>. Today that's the whole job: the roles are one line each, the keyboard behaviour is the work.</p>
+    </fieldset>
+    <fieldset>
+      <legend>W3. An element has <code>tabindex="0"</code>. What does that mean?</legend>
+      <label><input type="radio" name="w3" value="a"> It is hidden from the Tab order but scriptable.</label>
+      <label><input type="radio" name="w3" value="b" data-correct> It joins the Tab order at its DOM position.</label>
+      <label><input type="radio" name="w3" value="c"> It becomes the first stop in the Tab order.</label>
+      <p class="explain">From <a href="0003-keyboard-focus.html">Lesson 3</a>. <code>0</code> = normal Tab stop, <code>-1</code> = script-only. Roving tabindex is just moving that <code>0</code> around.</p>
+    </fieldset>
+    <p class="score" aria-live="polite"></p>
+  </form>
+
+  <h2>1 · Anatomy: three roles, two states</h2>
+
+  <table>
+    <caption>The APG Tabs pattern, roles and attributes</caption>
+    <thead><tr><th scope="col">Element</th><th scope="col">Role</th><th scope="col">Attributes</th></tr></thead>
+    <tbody>
+      <tr><td>Wrapper of the tabs</td><td><code>tablist</code></td><td>A name: <code>aria-labelledby</code> a visible label, otherwise <code>aria-label</code></td></tr>
+      <tr><td>Each tab (a <code>&lt;button&gt;</code>)</td><td><code>tab</code></td><td><code>aria-selected="true"</code> on the active one, <code>"false"</code> on the rest; <code>aria-controls</code> → its panel's id</td></tr>
+      <tr><td>Each panel</td><td><code>tabpanel</code></td><td><code>aria-labelledby</code> → its tab's id; <code>tabindex="0"</code> if it has nothing focusable inside</td></tr>
+    </tbody>
+  </table>
+  <p>All of this comes straight from the APG.<span class="sidenote-ref"></span><span class="sidenote">W3C APG <a href="https://www.w3.org/WAI/ARIA/apg/patterns/tabs/">Tabs Pattern</a>: “WAI-ARIA Roles, States, and Properties”. MDN's <a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/tablist_role">tablist role</a> page agrees on how to name the tablist.</span> With it, VoiceOver can say something like “Steps, selected, tab, 2 of 3”: name, state, role and position, all from your markup.</p>
+
+  <h2>2 · Keyboard: Tab gets you in, arrows move you around</h2>
+
+  <table>
+    <caption>Keyboard interaction (APG Tabs pattern)</caption>
+    <thead><tr><th scope="col">Key</th><th scope="col">What happens</th></tr></thead>
+    <tbody>
+      <tr><td><kbd>Tab</kbd> into the tablist</td><td>Focus lands on the <strong>active</strong> tab</td></tr>
+      <tr><td><kbd>Tab</kbd> from a tab</td><td>Leaves the tablist, to the panel (or the first meaningful focusable thing in it)</td></tr>
+      <tr><td><kbd>→</kbd> / <kbd>←</kbd></td><td>Next / previous tab, <strong>wrapping</strong> at the ends</td></tr>
+      <tr><td><kbd>Home</kbd> / <kbd>End</kbd></td><td>First / last tab (optional in the pattern, expected by many users)</td></tr>
+      <tr><td><kbd>Enter</kbd> / <kbd>Space</kbd></td><td>Activates the focused tab, when activation is manual</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Roving tabindex</h3>
+  <p>How does Tab skip from the active tab straight to the panel? Only the active tab has <code>tabindex="0"</code>; every other tab has <code>tabindex="-1"</code>. The whole tablist is <strong>one Tab stop</strong>, and your arrow-key handler moves the <code>0</code> and calls <code>.focus()</code>. That's <em>roving tabindex</em>.<span class="sidenote-ref"></span><span class="sidenote">APG, <a href="https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/">Developing a Keyboard Interface</a>, section “Managing Focus Within Components Using a Roving tabindex”. Same technique for toolbars, menus, listboxes and radio groups.</span> Why bother? A page with five tab widgets of six tabs each would otherwise cost a keyboard user 30 Tab presses to get past.</p>
+
+  <h3>Automatic or manual activation?</h3>
+  <p>With <strong>automatic</strong> activation, a tab's panel appears as soon as the tab gets focus. With <strong>manual</strong>, arrows only move focus and Enter or Space shows the panel. The APG recommends automatic activation as long as panels appear without noticeable delay (typically: the content is already in the page), and manual otherwise, so arrowing across five tabs doesn't fire five slow fetches.<span class="sidenote-ref"></span><span class="sidenote">APG <a href="https://www.w3.org/WAI/ARIA/apg/patterns/tabs/">Tabs Pattern</a>, “Deciding When to Make Selection Automatically Follow Focus” in the keyboard section, plus its automatic and manual examples.</span></p>
+
+  <p><strong>Interview tip:</strong> if each “tab” loads a different page, it's navigation, not tabs. Use links in a <code>&lt;nav&gt;</code> with <code>aria-current="page"</code> (<a href="0008-aria-states-disclosure.html">Lesson 8</a>). Saying that unprompted shows judgement, not just pattern recall.</p>
+
+  <h2>3 · In React: the live-build version</h2>
+
+  <p>The state is one number. Everything else is derived from it.</p>
+
+<pre class="good-code"><code>function Tabs({ tabs }) {               <span>// [{ label, content }]</span>
+  const [selected, setSelected] = useState(0);
+  const tabRefs = useRef([]);
+  const id = useId();
+
+  function onKeyDown(e) {
+    const last = tabs.length - 1;
+    const next = { ArrowRight: selected === last ? 0 : selected + 1,
+                   ArrowLeft:  selected === 0 ? last : selected - 1,
+                   Home: 0, End: last }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    setSelected(next);                      <span>// automatic activation</span>
+    tabRefs.current[next].focus();          <span>// roving focus</span>
+  }
+
+  return (&lt;&gt;
+    &lt;div role="tablist" aria-label="Recipe" onKeyDown={onKeyDown}&gt;
+      {tabs.map((t, i) =&gt; (
+        &lt;button key={i} ref={el =&gt; (tabRefs.current[i] = el)} type="button"
+          role="tab" id={`${id}-tab-${i}`} aria-controls={`${id}-panel-${i}`}
+          aria-selected={i === selected} tabIndex={i === selected ? 0 : -1}
+          onClick={() =&gt; setSelected(i)}&gt;{t.label}&lt;/button&gt;))}
+    &lt;/div&gt;
+    {tabs.map((t, i) =&gt; (
+      &lt;div key={i} role="tabpanel" id={`${id}-panel-${i}`}
+        aria-labelledby={`${id}-tab-${i}`} tabIndex={0} hidden={i !== selected}&gt;
+        {t.content}&lt;/div&gt;))}
+  &lt;/&gt;);
+}</code></pre>
+
+  <h2>4 · Build it yourself</h2>
+
+  <p>These recipe tabs work with a mouse only. Add the roles and states from section 1 and the keyboard from section 2. Your <code>&lt;script&gt;</code> runs each time you press <em>Run checks</em>, with one variable in scope: <code>root</code>, the preview element. The keyboard check presses →, ←, Home and End for real.</p>
+
+  <div class="wide exercise" id="ex-tabs"></div>
+
+  <p class="no-print"><strong>Then prove it by hand:</strong> click into the code box, press <kbd>Tab</kbd> until you reach the tabs, use the arrows, then <kbd>Tab</kbd> again. You should land on the panel, not the next tab.</p>
+
+  <h2>5 · Say it out loud</h2>
+
+  <p><strong>Without scrolling up</strong>, answer in about 45 seconds. Then compare.</p>
+
+  <label class="attempt-label" for="attempt">“How would you make a tabs component accessible?”</label>
+  <textarea class="attempt" id="attempt" placeholder="Your answer…"></textarea>
+
+  <details class="reveal">
+    <summary>Show a model answer</summary>
+    <p>“I'd follow the APG Tabs pattern. <strong>Roles</strong>: a <code>tablist</code> with a name, <code>tab</code> buttons, and <code>tabpanel</code>s. <strong>States</strong>: <code>aria-selected</code> true on the active tab and false on the rest, <code>aria-controls</code> from each tab to its panel, and each panel <code>aria-labelledby</code> its tab. <strong>Keyboard</strong>: the tablist is one Tab stop using a <strong>roving tabindex</strong>: only the active tab has <code>tabindex="0"</code>, the others <code>-1</code>. Left and Right arrows move between tabs and wrap, Home and End jump to the ends, and Tab moves on into the panel. If panels are already loaded I use <strong>automatic activation</strong>, selection follows focus; if they're fetched, manual activation with Enter or Space. In React that's one <code>selected</code> index in state, a refs array to call <code>focus()</code>, and <code>useId</code> for the id pairs. And if each tab is really a separate page, I'd use a nav with links and <code>aria-current</code> instead.”</p>
+    <p>Check yourself: did you cover <em>the three roles</em>, <em>aria-selected</em>, <em>roving tabindex</em>, <em>arrow keys that wrap</em>, and <em>automatic vs manual</em>? Three of five is a pass.</p>
+  </details>
+
+  <h2>6 · Quick retrieval quiz</h2>
+
+  <form class="quiz" data-quiz>
+    <fieldset>
+      <legend>1. Focus is on a tab. What does pressing <kbd>Tab</kbd> do?</legend>
+      <label><input type="radio" name="q1" value="a"> Moves focus to the next tab in the list.</label>
+      <label><input type="radio" name="q1" value="b" data-correct> Leaves the tablist and moves into the active panel.</label>
+      <label><input type="radio" name="q1" value="c"> Activates the focused tab and shows its panel content.</label>
+      <p class="explain">Arrows move between tabs; Tab leaves the tablist. That's what the roving tabindex makes possible.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>2. In a roving tabindex, which tabs carry <code>tabindex="-1"</code>?</legend>
+      <label><input type="radio" name="q2" value="a"> Only the selected tab, so arrow keys skip it.</label>
+      <label><input type="radio" name="q2" value="b"> Every tab, so the tablist is never one stop.</label>
+      <label><input type="radio" name="q2" value="c" data-correct> All tabs except the selected one, which keeps 0.</label>
+      <p class="explain">One <code>0</code>, many <code>-1</code>s. The <code>0</code> moves with the selection, so Tab always lands on the active tab.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>3. When does the APG recommend automatic activation?</legend>
+      <label><input type="radio" name="q3" value="a" data-correct> When each panel can show without any noticeable delay.</label>
+      <label><input type="radio" name="q3" value="b"> When the tablist holds more than five separate tabs.</label>
+      <label><input type="radio" name="q3" value="c"> When the panels load their content from a server.</label>
+      <p class="explain">Instant panels: selection follows focus. Slow panels: manual activation, so arrowing past tabs doesn't trigger loads.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>4. Which attribute gives a tabpanel its accessible name from its tab?</legend>
+      <label><input type="radio" name="q4" value="a"> aria-controls on the panel, pointing at its tab</label>
+      <label><input type="radio" name="q4" value="b" data-correct> aria-labelledby on the panel, pointing at its tab</label>
+      <label><input type="radio" name="q4" value="c"> aria-describedby on the panel, pointing at its tab</label>
+      <p class="explain"><code>aria-labelledby</code> sets the name (<a href="0002-every-control-needs-a-name.html">Lesson 2</a>). <code>aria-controls</code> goes the other way, on the tab, pointing at the panel.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>5. Focus is on the last tab. The user presses →. What happens?</legend>
+      <label><input type="radio" name="q5" value="a"> Nothing happens, because there is no next tab.</label>
+      <label><input type="radio" name="q5" value="b"> Focus leaves the tablist for the next control.</label>
+      <label><input type="radio" name="q5" value="c" data-correct> Focus wraps around to the first tab again.</label>
+      <p class="explain">The APG pattern wraps in both directions: → on the last goes to the first, ← on the first goes to the last.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>6. Which state marks the active tab?</legend>
+      <label><input type="radio" name="q6" value="a" data-correct> aria-selected="true" on the active tab</label>
+      <label><input type="radio" name="q6" value="b"> aria-pressed="true" on the active tab</label>
+      <label><input type="radio" name="q6" value="c"> aria-current="page" on the active tab</label>
+      <p class="explain"><code>aria-pressed</code> is for toggle buttons and <code>aria-current</code> for the current item in navigation (<a href="0008-aria-states-disclosure.html">Lesson 8</a>).</p>
+    </fieldset>
+
+    <p class="score" aria-live="polite"></p>
+  </form>
+
+  <div class="primary-source">
+    <p class="label">Read next (10 minutes)</p>
+    <p><a href="https://www.w3.org/WAI/ARIA/apg/patterns/tabs/"><strong>W3C APG: Tabs Pattern</strong></a></p>
+    <p>Read the keyboard interaction and the roles, states and properties sections, then open the automatic activation example and try it with the keyboard. Afterwards, skim the roving tabindex section of <a href="https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/">Developing a Keyboard Interface</a>.</p>
+  </div>
+
+  <div class="ask-me">
+    <p><strong>Stuck or curious?</strong> Ask me in the chat. For example: “Should the tabpanel really be focusable?”, “How does this change for vertical tabs?”, or “Mock-interview me: build tabs in React in 30 minutes.”</p>
+  </div>
+
+  <p>The compressed version lives in the <a href="../reference/tabs.html">Tabs cheat sheet</a>, and your answer is in <a href="../reference/interview-answers.html">Interview answers</a>.</p>
+
+</main>
+
+<footer class="page-footer">
+  <nav aria-label="Lessons">
+    <a href="0009-modal-dialogs.html">← Lesson 9: Modal dialogs</a>
+    <a href="0011-live-regions.html">Next: Lesson 11, Announcing changes →</a>
+  </nav>
+</footer>
+
+<script src="../assets/quiz.js"></script>
+<script src="../assets/exercise.js"></script>
+<script src="../assets/exercise-scripts.js"></script>
+<script>
+  const tabsOf = root => Array.from(root.querySelectorAll('[role="tab"]'));
+  const label = (A, el) => (el ? A.accessibleName(el) || el.textContent.trim() : "nothing");
+  const fail = (l, w) => ({ pass: false, label: l, why: w });
+
+  A11yExercise.mount(document.getElementById("ex-tabs"), {
+    starter: `
+<div class="tabs">
+  <div class="tablist">
+    <button type="button" class="tab" data-panel="p-ing">Ingredients</button>
+    <button type="button" class="tab" data-panel="p-steps">Steps</button>
+    <button type="button" class="tab" data-panel="p-notes">Notes</button>
+  </div>
+  <div id="p-ing" class="panel">2 eggs, 100 g flour, 250 ml milk.</div>
+  <div id="p-steps" class="panel" hidden>Whisk, rest 10 minutes, fry.</div>
+  <div id="p-notes" class="panel" hidden>Works with oat milk too.</div>
+</div>
+
+<script>
+  const tabs = [...root.querySelectorAll('.tab')];
+
+  function selectTab(tab) {
+    tabs.forEach(t => {
+      const on = t === tab;
+      root.querySelector('#' + t.dataset.panel).hidden = !on;
+      // TODO: aria-selected and roving tabindex
+    });
+  }
+
+  tabs.forEach(t => t.addEventListener('click', () => selectTab(t)));
+  // TODO: ArrowRight, ArrowLeft (both wrap), Home, End
+<\/script>`,
+    solution: `
+<div class="tabs">
+  <div class="tablist" role="tablist" aria-label="Pancake recipe">
+    <button type="button" class="tab" role="tab" id="t-ing"
+      aria-selected="true" aria-controls="p-ing">Ingredients</button>
+    <button type="button" class="tab" role="tab" id="t-steps"
+      aria-selected="false" aria-controls="p-steps" tabindex="-1">Steps</button>
+    <button type="button" class="tab" role="tab" id="t-notes"
+      aria-selected="false" aria-controls="p-notes" tabindex="-1">Notes</button>
+  </div>
+  <div id="p-ing" class="panel" role="tabpanel" aria-labelledby="t-ing" tabindex="0">2 eggs, 100 g flour, 250 ml milk.</div>
+  <div id="p-steps" class="panel" role="tabpanel" aria-labelledby="t-steps" tabindex="0" hidden>Whisk, rest 10 minutes, fry.</div>
+  <div id="p-notes" class="panel" role="tabpanel" aria-labelledby="t-notes" tabindex="0" hidden>Works with oat milk too.</div>
+</div>
+
+<script>
+  const tabs = [...root.querySelectorAll('[role="tab"]')];
+
+  function selectTab(tab) {
+    tabs.forEach(t => {
+      const on = t === tab;
+      t.setAttribute('aria-selected', on);
+      t.tabIndex = on ? 0 : -1;
+      root.querySelector('#' + t.getAttribute('aria-controls')).hidden = !on;
+    });
+    tab.focus();
+  }
+
+  tabs.forEach(t => t.addEventListener('click', () => selectTab(t)));
+
+  root.querySelector('[role="tablist"]').addEventListener('keydown', e => {
+    const i = tabs.indexOf(document.activeElement);
+    const last = tabs.length - 1;
+    const next = { ArrowRight: i === last ? 0 : i + 1,
+                   ArrowLeft: i === 0 ? last : i - 1,
+                   Home: 0, End: last }[e.key];
+    if (i < 0 || next === undefined) return;
+    e.preventDefault();
+    selectTab(tabs[next]);
+  });
+<\/script>`,
+    checks: [
+      A11yExercise.scriptCheck,
+
+      (root) => {
+        const list = root.querySelector('[role="tablist"]');
+        const tabs = tabsOf(root);
+        const panels = root.querySelectorAll('[role="tabpanel"]');
+        if (!list) return fail('No element with role="tablist"', 'Put role="tablist" on the wrapper of the tab buttons.');
+        if (tabs.length < 2 || !tabs.every(t => list.contains(t))) return fail('Tabs need role="tab", inside the tablist');
+        if (panels.length !== tabs.length) return fail(`Found ${panels.length} role="tabpanel" for ${tabs.length} tabs`, "One tabpanel per tab.");
+        return { pass: true, label: `Roles: a tablist, ${tabs.length} tabs, ${panels.length} tabpanels` };
+      },
+
+      (root, A) => {
+        const list = root.querySelector('[role="tablist"]');
+        if (!list) return fail("Tablist name: no tablist yet");
+        const name = A.accessibleName(list);
+        return name
+          ? { pass: true, label: `Tablist named “${name}”` }
+          : { pass: true, warn: true, label: "Tablist has no accessible name", why: "APG: aria-labelledby a visible label, otherwise aria-label (e.g. “Pancake recipe”)." };
+      },
+
+      (root) => {
+        const tabs = tabsOf(root);
+        if (!tabs.length) return fail("States: no tabs yet");
+        const sel = tabs.filter(t => t.getAttribute("aria-selected") === "true");
+        if (sel.length !== 1) return fail(`${sel.length} tabs have aria-selected="true"`, "Exactly one tab is selected at a time.");
+        const bad = tabs.filter(t => t !== sel[0] && t.getAttribute("aria-selected") !== "false");
+        if (bad.length) return fail(`“${bad[0].textContent.trim()}” needs aria-selected="false"`, "Unselected tabs say so explicitly.");
+        return { pass: true, label: `aria-selected: “${sel[0].textContent.trim()}” is the one selected tab` };
+      },
+
+      (root) => {
+        const tabs = tabsOf(root);
+        const sel = tabs.find(t => t.getAttribute("aria-selected") === "true");
+        if (!sel) return fail("Roving tabindex: no selected tab to check");
+        if (sel.tabIndex !== 0) return fail("The selected tab isn't a Tab stop", 'It should keep tabindex="0" (or no tabindex: buttons are focusable already).');
+        const extra = tabs.filter(t => t !== sel && t.tabIndex !== -1);
+        if (extra.length) return fail(`“${extra[0].textContent.trim()}” is still a Tab stop`, 'Give unselected tabs tabindex="-1" so the tablist is one Tab stop.');
+        return { pass: true, label: "Roving tabindex: the tablist is a single Tab stop" };
+      },
+
+      (root, A) => {
+        const tabs = tabsOf(root);
+        if (!tabs.length) return fail("Panels: no tabs to check");
+        let unfocusable = 0;
+        for (const t of tabs) {
+          const tname = label(A, t);
+          const id = t.getAttribute("aria-controls");
+          const p = id && root.querySelector("#" + CSS.escape(id));
+          if (!p) return fail(`Tab “${tname}” has no aria-controls pointing at its panel`);
+          if (p.getAttribute("role") !== "tabpanel") return fail(`#${id} needs role="tabpanel"`);
+          const pname = A.accessibleName(p);
+          if (pname !== tname) return fail(`The “${tname}” panel is named “${pname || "nothing"}”`, `Give it aria-labelledby="${t.id || "(give the tab an id)"}".`);
+          const on = t.getAttribute("aria-selected") === "true";
+          if (p.hidden === on) return fail(`The “${tname}” panel is ${p.hidden ? "hidden" : "showing"} but its tab is ${on ? "" : "not "}selected`);
+          if (p.tabIndex !== 0 && !p.querySelector("a[href], button, input, select, textarea, [tabindex]")) unfocusable++;
+        }
+        return unfocusable
+          ? { pass: true, warn: true, label: "Panels are linked and named, but can't be reached with Tab", why: 'APG: a panel with nothing focusable inside gets tabindex="0", so Tab lands on it.' }
+          : { pass: true, label: "Each tab controls its panel, panels are named by their tab, only the selected one shows" };
+      },
+
+      (root, A) => {
+        const tabs = tabsOf(root);
+        if (tabs.length < 3) return fail("Keyboard: needs the three role=\"tab\" buttons first");
+        return A.keepFocus(() => {
+          const last = tabs.length - 1;
+          tabs[0].click();
+          tabs[0].focus();
+          const steps = [["ArrowRight", 1], ["ArrowLeft", 0], ["ArrowLeft", last], ["ArrowRight", 0], ["End", last], ["Home", 0]];
+          let manual = false;
+          for (const [key, want] of steps) {
+            const from = tabs.indexOf(document.activeElement);
+            A.press(key);
+            const now = tabs.indexOf(document.activeElement);
+            if (now !== want) {
+              const fromName = from < 0 ? "outside the tabs" : `“${tabs[from].textContent.trim()}”`;
+              const gotName = now < 0 ? "nothing in the tablist" : `“${tabs[now].textContent.trim()}”`;
+              return fail(`${key} from ${fromName} focused ${gotName}`, `Expected “${tabs[want].textContent.trim()}”. Arrows move and wrap; Home and End jump to the ends; call .focus() on the new tab.`);
+            }
+            if (tabs[want].getAttribute("aria-selected") !== "true") manual = true;
+          }
+          return manual
+            ? { pass: true, warn: true, label: "Arrows, Home and End move focus, but selection doesn't follow", why: "That's manual activation: fine for slow panels, but then Enter/Space must select. These panels are instant, so APG recommends automatic." }
+            : { pass: true, label: "→ and ← wrap, Home and End jump, and selection follows focus (automatic activation)" };
+        });
+      }
+    ]
+  });
+</script>
+</body>
+</html>

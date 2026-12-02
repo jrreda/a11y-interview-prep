@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 2 · Every control needs a name · Web a11y</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+
+<a class="visually-hidden" href="#main">Skip to lesson</a>
+
+<header class="page-header">
+  <nav class="course-nav" aria-label="Course">
+    <a href="../index.html">Course home</a>
+    <a href="../reference/interview-answers.html">Interview answers</a>
+    <a href="../reference/names.html">Names cheat sheet</a>
+  </nav>
+  <p class="kicker">Lesson 2 · about 25 minutes</p>
+  <h1>Every control needs a name</h1>
+  <p class="subtitle">Where accessible names come from, which technique to reach for, and the two traps interviewers like to set.</p>
+</header>
+
+<main id="main">
+
+  <div class="goal">
+    <p><strong>Your win today:</strong> name any control correctly (form field, icon button, labelled button), explain <em>why</em> you picked that technique, and spot a 2.5.3 Label in Name failure in code.</p>
+  </div>
+
+  <h2>0 · Warm-up from Lesson 1</h2>
+  <p>From memory, no peeking at Lesson 1. A day's gap makes this harder, and that's the point: effortful recall is what makes it stick.</p>
+
+  <form class="quiz" data-quiz>
+    <fieldset>
+      <legend>W1. Which two WCAG criteria does a clickable <code>&lt;div&gt;</code> fail?</legend>
+      <label><input type="radio" name="w1" value="a"> 1.4.3 Contrast and 2.4.7 Focus Visible</label>
+      <label><input type="radio" name="w1" value="b"> 1.1.1 Non-text Content and 1.3.1 Info</label>
+      <label><input type="radio" name="w1" value="c" data-correct> 2.1.1 Keyboard and 4.1.2 Name, Role, Value</label>
+      <p class="explain">2.1.1: it can't be reached or activated by keyboard. 4.1.2: it exposes no button role.</p>
+    </fieldset>
+    <fieldset>
+      <legend>W2. What does adding <code>role="button"</code> to a div change?</legend>
+      <label><input type="radio" name="w2" value="a" data-correct> Only what is announced, not how it behaves.</label>
+      <label><input type="radio" name="w2" value="b"> Both what is announced and its keyboard behaviour.</label>
+      <label><input type="radio" name="w2" value="c"> Only its keyboard behaviour, not what is announced.</label>
+      <p class="explain">ARIA changes semantics only. Focus and Enter/Space handling are still on you, which is why the first rule of ARIA says use <code>&lt;button&gt;</code>.</p>
+    </fieldset>
+    <fieldset>
+      <legend>W3. What three things does <code>&lt;button&gt;</code> give you that a <code>&lt;div&gt;</code> doesn't?</legend>
+      <label><input type="radio" name="w3" value="a"> A role, a hover style, and a tooltip.</label>
+      <label><input type="radio" name="w3" value="b" data-correct> A role, a Tab stop, and key activation.</label>
+      <label><input type="radio" name="w3" value="c"> A label, a border, and a click handler.</label>
+      <p class="explain">Role, focus, activation: the three-part answer from Lesson 1's model answer.</p>
+    </fieldset>
+    <p class="score" aria-live="polite"></p>
+  </form>
+
+  <h2>1 · What a name is for</h2>
+
+  <p>Lesson 1 ended on an icon-only button with no name. Today we fix that properly. The <strong>accessible name</strong> is the short label the browser puts on a node in the accessibility tree. Two very different groups of people depend on it:</p>
+  <ul>
+    <li><strong>Screen reader users hear it</strong>, followed by the role: “Search recipes, search text field”.</li>
+    <li><strong>Voice control users say it</strong>: “Click Search”. If the name doesn't match what they see, nothing happens.</li>
+  </ul>
+  <p>A good name is typically one to three words, describes the function (“Close”, not “X”), and never includes the role, because the screen reader already announces it.<span class="sidenote-ref"></span><span class="sidenote">All three points are from the W3C APG section on <a href="https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/">Providing Accessible Names and Descriptions</a>, under “Composing Effective and User-friendly Accessible Names”.</span></p>
+
+  <h2>2 · Where a name comes from</h2>
+
+  <p>The browser checks a fixed list of sources and <strong>stops at the first one that gives a name</strong>. Memorize this order: it explains almost every naming bug.<span class="sidenote-ref"></span><span class="sidenote">Order as given in the APG's “Accessible name calculation” section. The full algorithm is the W3C <a href="https://www.w3.org/TR/accname-1.2/">Accessible Name and Description Computation</a> spec.</span></p>
+
+  <table>
+    <caption>Name sources, highest priority first</caption>
+    <thead><tr><th scope="col">#</th><th scope="col">Source</th><th scope="col">Example</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td><code>aria-labelledby</code></td><td><code>&lt;dialog aria-labelledby="t"&gt;&lt;h2 id="t"&gt;Delete file?&lt;/h2&gt;</code></td></tr>
+      <tr><td>2</td><td><code>aria-label</code></td><td><code>&lt;button aria-label="Close"&gt;&lt;svg…&gt;&lt;/button&gt;</code></td></tr>
+      <tr><td>3</td><td>Native HTML: <code>&lt;label&gt;</code>, <code>alt</code>, <code>&lt;legend&gt;</code>, <code>&lt;caption&gt;</code></td><td><code>&lt;label for="q"&gt;Search&lt;/label&gt;&lt;input id="q"&gt;</code></td></tr>
+      <tr><td>4</td><td>Content (only for roles like button, link, heading)</td><td><code>&lt;button&gt;Save&lt;/button&gt;</code></td></tr>
+      <tr><td class="no">5</td><td class="no">Fallback: <code>title</code>, then <code>placeholder</code></td><td><code>&lt;input placeholder="Search"&gt;</code></td></tr>
+    </tbody>
+  </table>
+
+  <p>Two consequences fall straight out of this table:</p>
+  <ul>
+    <li><strong><code>aria-label</code> silently replaces visible content.</strong> <code>&lt;button aria-label="Close dialog"&gt;Cancel&lt;/button&gt;</code> is announced as “Close dialog”. The word on screen is ignored.</li>
+    <li><strong>Row 5 is an accident, not a technique.</strong> The browser only reaches it because you gave it nothing better.</li>
+  </ul>
+
+  <h2>3 · Which technique to pick</h2>
+
+  <p>The APG gives five “cardinal rules of naming”. Three of them are your decision procedure:<span class="sidenote-ref"></span><span class="sidenote">Rules 2, 3 and 4 of the APG's <a href="https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/">Cardinal Rules of Naming</a>. The others: heed warnings and test thoroughly; compose brief, useful names.</span></p>
+  <ol>
+    <li><strong>Prefer visible text.</strong> It's easier to maintain, easier to translate, and sighted users see the same thing.</li>
+    <li><strong>Prefer native techniques.</strong> <code>&lt;label&gt;</code> for form fields, the button's own text, <code>alt</code> for images.</li>
+    <li><strong>Avoid browser fallback.</strong> <code>title</code> and <code>placeholder</code> weren't made for naming, so the names they produce are poor.</li>
+  </ol>
+  <p>In practice: visible text through native HTML first. <code>aria-labelledby</code> when the visible text lives elsewhere (a dialog's heading). <code>aria-label</code> only when there is <em>no</em> visible text, like an icon-only button.</p>
+
+  <h3>Why placeholder isn't a label</h3>
+  <p>Placeholder text disappears as soon as someone types, leaving a field with no visible label. That fails <a href="https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html">3.3.2 Labels or Instructions</a> (Level A). It's also a big deal in practice: missing form labels were found on 48% of the million home pages in the <a href="https://webaim.org/projects/million/2025">WebAIM Million 2025</a>.</p>
+
+  <h2>4 · The trap: Label in Name</h2>
+
+  <p><a href="https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html"><strong>2.5.3 Label in Name</strong></a> (Level A): when a control has a visible text label, its accessible name must <em>contain</em> that text. W3C recommends putting it at the start.<span class="sidenote-ref"></span><span class="sidenote">The match is case-insensitive, but W3C still recommends matching case. The criterion doesn't apply to controls with no visible text, such as icon-only buttons.</span></p>
+
+<pre class="bad-code"><code>&lt;button aria-label="Submit the search form"&gt;Go&lt;/button&gt;
+<span>&lt;!-- Sees "Go". Says "Click Go". Name is "Submit the search form". Nothing happens. --&gt;</span></code></pre>
+
+<pre class="good-code"><code>&lt;button&gt;Go&lt;/button&gt;                     <span>&lt;!-- best: no aria-label at all --&gt;</span>
+&lt;button aria-label="Go search"&gt;Go&lt;/button&gt;  <span>&lt;!-- OK: starts with the visible text --&gt;</span></code></pre>
+
+  <p>One more trap: <code>aria-label</code> on a plain <code>&lt;div&gt;</code> or <code>&lt;span&gt;</code> isn't allowed. Those elements have the <em>generic</em> role, and generic elements can't be named, so the label may be ignored.<span class="sidenote-ref"></span><span class="sidenote">MDN, <a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/generic_role">ARIA: generic role</a>: <code>aria-label</code> and <code>aria-labelledby</code> are prohibited on it.</span> Give the element a real role first, or put the text in the content.</p>
+
+  <h2>5 · Fix it yourself</h2>
+
+  <p>This search form has <strong>three</strong> naming bugs, one per control. Each check below shows <em>where</em> the browser got the name from, so you can see the table in section 2 at work.</p>
+
+  <div class="wide exercise" id="ex-search"></div>
+
+  <p class="no-print"><strong>Optional, 3 minutes:</strong> turn on VoiceOver (<kbd>Cmd</kbd>+<kbd>F5</kbd>), Tab through the preview before and after your fix, and listen to how the search field and the clear button are announced.</p>
+
+  <h2>6 · Say it out loud</h2>
+
+  <p><strong>Without scrolling up</strong>, answer in about 30 seconds. Then compare.</p>
+
+  <label class="attempt-label" for="attempt">“How do you give a control an accessible name, and when would you use <code>aria-label</code>?”</label>
+  <textarea class="attempt" id="attempt" placeholder="Your answer…"></textarea>
+
+  <details class="reveal">
+    <summary>Show a model answer</summary>
+    <p>“The accessible name is what a screen reader announces and what a voice control user says to activate the control. The browser takes it from the first source that works: <strong>aria-labelledby</strong>, then <strong>aria-label</strong>, then native HTML like a <strong>&lt;label&gt;</strong> or <strong>alt</strong>, then the element's <strong>content</strong>, and only as a fallback <strong>title</strong> or <strong>placeholder</strong>. I prefer visible text through native HTML: a <code>&lt;label for&gt;</code> on inputs, real text in buttons. I use <code>aria-labelledby</code> when the visible text is elsewhere, like a dialog heading, and <code>aria-label</code> only when there's no visible text at all, like an icon button, keeping it short and without the word ‘button’. Two gotchas: if there <em>is</em> visible text, the name has to contain it, or it fails <strong>2.5.3 Label in Name</strong>; and a placeholder isn't a label, because it disappears and fails <strong>3.3.2</strong>.”</p>
+    <p>Check yourself: did you cover <em>who uses the name</em>, <em>the order of sources</em>, <em>visible text first</em>, <em>when aria-label fits</em>, and <em>2.5.3</em>? Three of five is a pass.</p>
+  </details>
+
+  <h2>7 · Quick retrieval quiz</h2>
+
+  <form class="quiz" data-quiz>
+    <fieldset>
+      <legend>1. <code>&lt;button aria-label="Close dialog"&gt;Cancel&lt;/button&gt;</code>. What is its accessible name?</legend>
+      <label><input type="radio" name="q1" value="a"> Cancel, because visible content always wins over attributes.</label>
+      <label><input type="radio" name="q1" value="b"> Both, because the browser joins content and aria-label.</label>
+      <label><input type="radio" name="q1" value="c" data-correct> Close dialog, because aria-label overrides the button's content.</label>
+      <p class="explain"><code>aria-label</code> (row 2) beats content (row 4). And since the visible text “Cancel” isn't in the name, it also fails 2.5.3 Label in Name.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>2. Which of these is a last-resort fallback name source?</legend>
+      <label><input type="radio" name="q2" value="a" data-correct> The placeholder attribute on a text input field</label>
+      <label><input type="radio" name="q2" value="b"> A label element linked by for and id</label>
+      <label><input type="radio" name="q2" value="c"> The visible text content inside a button element</label>
+      <p class="explain"><code>title</code> and <code>placeholder</code> are only used when nothing better exists. The APG's rule 4: avoid browser fallback.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>3. A button shows the word “Search”. Which <code>aria-label</code> best satisfies 2.5.3?</legend>
+      <label><input type="radio" name="q3" value="a"> aria-label="Find recipes"</label>
+      <label><input type="radio" name="q3" value="b" data-correct> aria-label="Search recipes"</label>
+      <label><input type="radio" name="q3" value="c"> aria-label="Submit query"</label>
+      <p class="explain">The name contains the visible text and starts with it. Even better: drop the <code>aria-label</code> and let the content name it.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>4. <code>&lt;span aria-label="Warning"&gt;⚠&lt;/span&gt;</code>. What's wrong?</legend>
+      <label><input type="radio" name="q4" value="a"> Nothing; any element can take an aria-label safely.</label>
+      <label><input type="radio" name="q4" value="b"> The label is too short to be read aloud.</label>
+      <label><input type="radio" name="q4" value="c" data-correct> Spans are generic, and naming generic elements is prohibited.</label>
+      <p class="explain">Give it a role that can be named (for example <code>role="img"</code>) or put real text in the content.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>5. An icon-only trash button deletes a draft. Which name is best?</legend>
+      <label><input type="radio" name="q5" value="a" data-correct> aria-label="Delete draft"</label>
+      <label><input type="radio" name="q5" value="b"> aria-label="Delete draft button"</label>
+      <label><input type="radio" name="q5" value="c"> aria-label="Trash can icon"</label>
+      <p class="explain">Describe the function, not the look, and don't repeat the role: the screen reader already says “button”.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>6. Why isn't a placeholder alone an acceptable label?</legend>
+      <label><input type="radio" name="q6" value="a"> It is never exposed to assistive technology at all.</label>
+      <label><input type="radio" name="q6" value="b" data-correct> It disappears once typed in, leaving no visible label.</label>
+      <label><input type="radio" name="q6" value="c"> It is announced twice, once as name and hint.</label>
+      <p class="explain">Browsers can use it as a fallback name, but the visible label is gone once the user types, which fails 3.3.2 Labels or Instructions.</p>
+    </fieldset>
+
+    <p class="score" aria-live="polite"></p>
+  </form>
+
+  <div class="primary-source">
+    <p class="label">Read next (10–15 minutes)</p>
+    <p><a href="https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/"><strong>W3C APG: Providing Accessible Names and Descriptions</strong></a></p>
+    <p>The primary source for this lesson. Read “What ARIA Names Are”, the five Cardinal Rules of Naming, and “Composing Effective and User-friendly Accessible Names”. Skip the per-role table for now.</p>
+  </div>
+
+  <div class="ask-me">
+    <p><strong>Stuck or curious?</strong> Ask me in the chat. For example: “What's the difference between a name and a description?”, “Is <code>aria-label</code> translated by Google Translate?”, or “How do I name a whole form section?” And tell me how the two quizzes went, so I can adjust the warm-ups.</p>
+  </div>
+
+  <p>The compressed version lives in the <a href="../reference/names.html">Names cheat sheet</a>, and your answer is in <a href="../reference/interview-answers.html">Interview answers</a>.</p>
+
+</main>
+
+<footer class="page-footer">
+  <nav aria-label="Lessons">
+    <a href="0001-why-a-div-isnt-a-button.html">← Lesson 1: Why a &lt;div&gt; isn't a button</a>
+    <a href="0003-keyboard-focus.html">Next: Lesson 3, Where is focus? →</a>
+  </nav>
+</footer>
+
+<script src="../assets/quiz.js"></script>
+<script src="../assets/exercise.js"></script>
+<script>
+  const X_ICON = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2"/></svg>';
+  const pick = (root, sel) => root.querySelector(sel);
+  const field = root => pick(root, "input");
+  const goBtn = root => Array.from(root.querySelectorAll("button")).find(b => /go/i.test(b.textContent));
+  const clearBtn = root => Array.from(root.querySelectorAll("button")).find(b => /clearSearch/.test(b.getAttribute("onclick") || ""));
+
+  A11yExercise.mount(document.getElementById("ex-search"), {
+    starter: `
+<form class="search" onsubmit="event.preventDefault(); runSearch()">
+  <input type="search" name="q" placeholder="Search recipes">
+  <button type="submit" aria-label="Submit the search form">Go</button>
+  <button type="button" onclick="clearSearch()">
+    ${X_ICON}
+  </button>
+</form>`,
+    solution: `
+<form class="search" role="search" onsubmit="event.preventDefault(); runSearch()">
+  <label for="recipe-q">Search recipes</label>
+  <input type="search" id="recipe-q" name="q">
+  <button type="submit">Go</button>
+  <button type="button" onclick="clearSearch()" aria-label="Clear search">
+    ${X_ICON}
+  </button>
+</form>`,
+    globals: { runSearch() {}, clearSearch() {} },
+    checks: [
+      (root, A) => {
+        const el = field(root);
+        if (!el) return { pass: false, label: "Search field: not found" };
+        const { name, source } = A.nameSource(el);
+        if (source === "none") return { pass: false, label: "Search field: no accessible name" };
+        if (source.includes("fallback")) return { pass: false, label: `Search field: name “${name}” comes from ${source}`,
+          why: "The browser fell back to row 5. Add a <label for> that points at the input's id." };
+        if (source === "aria-label") return { pass: true, warn: true, label: `Search field: name “${name}” from aria-label`,
+          why: "Works, but sighted users still see no label. Prefer a visible <label> (APG rule 2)." };
+        return { pass: true, label: `Search field: name “${name}” from ${source}` };
+      },
+      (root, A) => {
+        const el = field(root);
+        const vis = el ? A.visibleText(el) : "";
+        return vis
+          ? { pass: true, label: `Search field: visible label “${vis}” stays after typing (3.3.2)` }
+          : { pass: false, label: "Search field: no visible label", why: "Sighted users need a label that stays put; a placeholder vanishes on typing. Fails 3.3.2 Labels or Instructions." };
+      },
+      (root, A) => {
+        const el = goBtn(root);
+        if (!el) return { pass: false, label: "Go button: not found (keep its visible text “Go”)" };
+        const { name, source } = A.nameSource(el);
+        const vis = A.visibleText(el);
+        if (!name) return { pass: false, label: "Go button: no accessible name" };
+        if (!name.toLowerCase().includes(vis.toLowerCase())) return { pass: false,
+          label: `Go button: shows “${vis}” but its name is “${name}” (${source})`,
+          why: "A voice user says “Click Go” and nothing happens. Fails 2.5.3 Label in Name." };
+        const starts = name.toLowerCase().startsWith(vis.toLowerCase());
+        return { pass: true, warn: !starts, label: `Go button: name “${name}” contains the visible text`,
+          why: starts ? "" : "Passes, but W3C recommends the visible text come first." };
+      },
+      (root, A) => {
+        const el = clearBtn(root);
+        if (!el) return { pass: false, label: "Clear button: not found" };
+        const { name, source } = A.nameSource(el);
+        return name
+          ? { pass: true, label: `Clear button: name “${name}” from ${source}` }
+          : { pass: false, label: "Clear button: accessible name is empty", why: "Icon-only and the icon is aria-hidden. There's no visible text, so aria-label is the right tool here." };
+      },
+      (root, A) => {
+        const bad = Array.from(root.querySelectorAll("button, input")).map(A.accessibleName).filter(n => /\b(button|icon)\b/i.test(n));
+        return bad.length
+          ? { pass: true, warn: true, label: `Name repeats the role or describes the look: “${bad[0]}”`, why: "The screen reader already says “button”. Describe the function in 1–3 words." }
+          : { pass: true, label: "Names are free of role words" };
+      },
+      (root) => {
+        const generic = Array.from(root.querySelectorAll("div[aria-label], span[aria-label]")).filter(e => !e.getAttribute("role"));
+        return generic.length
+          ? { pass: false, label: "aria-label on a plain div or span", why: "Generic elements can't be named. Use a real element or role." }
+          : { pass: true, label: "No aria-label on generic elements" };
+      }
+    ]
+  });
+</script>
+</body>
+</html>

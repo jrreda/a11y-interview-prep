@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keyboard focus cheat sheet · Web a11y reference</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body class="reference">
+<header class="page-header">
+  <nav class="course-nav" aria-label="Course">
+    <a href="../index.html">Course home</a>
+    <a href="interview-answers.html">Interview answers</a>
+    <a href="../lessons/0003-keyboard-focus.html">Lesson 3</a>
+  </nav>
+  <p class="kicker">Reference</p>
+  <h1>Keyboard focus cheat sheet</h1>
+  <p class="subtitle">Order, visibility, skipping. From <a href="../lessons/0003-keyboard-focus.html">Lesson 3</a>.</p>
+</header>
+<main>
+<div class="columns">
+
+<section>
+<h2>tabindex</h2>
+<table>
+<thead><tr><th scope="col">Value</th><th scope="col">Effect</th></tr></thead>
+<tbody>
+<tr><td><code>0</code></td><td>In Tab order, at its DOM position</td></tr>
+<tr><td><code>-1</code></td><td>Focusable by <code>el.focus()</code> only; Tab skips it</td></tr>
+<tr><td class="no">&gt; 0</td><td class="no">Jumps ahead of everything. Never.</td></tr>
+</tbody>
+</table>
+<p>Native controls need no tabindex. Sources: <a href="https://web.dev/learn/accessibility/focus">web.dev Keyboard focus</a>, <a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/tabindex">MDN tabindex</a>.</p>
+</section>
+
+<section>
+<h2>Focus order</h2>
+<p>Tab order = DOM order. CSS <code>order</code>, <code>*-reverse</code>, grid placement and positioning change only the look (<a href="https://developer.mozilla.org/en-US/docs/Web/CSS/order">MDN</a>).</p>
+<p><strong>Fix:</strong> reorder the source, not the CSS.</p>
+</section>
+
+<section>
+<h2>Visible focus</h2>
+<pre class="good-code"><code>:focus-visible {
+  outline: 3px solid #1a4fd6;
+  outline-offset: 2px;
+}</code></pre>
+<p>Never <code>outline: none</code> without a replacement. <code>:focus-visible</code> shows for keyboard, usually not after a mouse click.</p>
+<p>Sticky header? <code>html { scroll-padding-top: &lt;header height&gt;; }</code> so it never covers the focused element.</p>
+</section>
+
+<section>
+<h2>Skip link</h2>
+<pre class="good-code"><code>&lt;a class="skip-link" href="#main"&gt;
+  Skip to main content&lt;/a&gt;
+…
+&lt;main id="main"&gt;</code></pre>
+<p>First focusable element; hidden until focused, then visible.</p>
+</section>
+
+<section>
+<h2>WCAG criteria</h2>
+<p><a href="https://www.w3.org/WAI/WCAG22/Understanding/bypass-blocks.html"><strong>2.4.1 Bypass Blocks</strong></a> (A): a way to skip repeated blocks.</p>
+<p><a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html"><strong>2.4.3 Focus Order</strong></a> (A): order preserves meaning.</p>
+<p><a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html"><strong>2.4.7 Focus Visible</strong></a> (AA): you can see focus.</p>
+<p><a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html"><strong>2.4.11 Focus Not Obscured (Minimum)</strong></a> (AA, new in 2.2): not fully hidden by sticky content.</p>
+</section>
+
+<section>
+<h2>Check it yourself</h2>
+<p><strong>Unplug the mouse.</strong> Tab through the whole page: can you see focus at every step, in an order that matches the layout?</p>
+<p><strong>First Tab</strong> after load: does a skip link appear?</p>
+<p><strong>Scroll up</strong> with Shift+Tab under a sticky header: is focus ever hidden?</p>
+</section>
+
+</div>
+</main>
+</body>
+</html>

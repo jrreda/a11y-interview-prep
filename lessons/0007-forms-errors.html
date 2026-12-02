@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 7 · Forms that explain themselves · Web a11y</title>
+<link rel="stylesheet" href="../assets/course.css">
+<style>
+  /* Lesson-only: the sign-up form inside the exercise preview */
+  #ex-signup .preview form { display: block; }
+  #ex-signup .preview form > * { margin: 0.35rem 0; }
+  #ex-signup .preview label, #ex-signup .preview legend { display: block; }
+  #ex-signup .preview fieldset { border: 1px solid var(--rule); padding: 0.4rem 0.7rem; }
+  #ex-signup .preview fieldset label { display: inline-flex; gap: 0.3rem; margin-right: 1rem; font-weight: 400; }
+  #ex-signup .preview input[type="email"], #ex-signup .preview input[type="password"] {
+    font: 0.9rem var(--sans); padding: 0.45rem 0.6rem; border: 1.5px solid var(--muted); border-radius: 4px; display: block;
+  }
+  #ex-signup .preview .invalid, #ex-signup .preview [aria-invalid="true"] { border-color: var(--bad); }
+  #ex-signup .preview .error-text { color: var(--bad); font-size: 0.82rem; display: block; }
+  #ex-signup .preview .error-summary { border: 2px solid var(--bad); padding: 0.5rem 0.8rem; }
+  #ex-signup .preview .error-summary h3 { margin: 0; font-size: 0.95rem; text-transform: none; letter-spacing: 0; color: var(--ink); }
+</style>
+</head>
+<body>
+
+<a class="visually-hidden" href="#main">Skip to lesson</a>
+
+<header class="page-header">
+  <nav class="course-nav" aria-label="Course">
+    <a href="../index.html">Course home</a>
+    <a href="../reference/interview-answers.html">Interview answers</a>
+    <a href="../reference/forms.html">Forms cheat sheet</a>
+  </nav>
+  <p class="kicker">Lesson 7 · about 25 minutes</p>
+  <h1>Forms that explain themselves</h1>
+  <p class="subtitle">Labels were Lesson 2. This is everything after: groups, required fields, autofill, and errors a screen reader user can actually find and fix.</p>
+</header>
+
+<main id="main">
+
+  <div class="goal">
+    <p><strong>Your win today:</strong> take a form in its “just failed validation” state and make every error findable, understandable and fixable, citing 3.3.1, 3.3.3 and 1.3.5.</p>
+  </div>
+
+  <h2>0 · Warm-up from earlier lessons</h2>
+  <p>From memory. Mixed topics on purpose.</p>
+
+  <form class="quiz" data-quiz>
+    <fieldset>
+      <legend>W1. A purely decorative flourish image needs which <code>alt</code>?</legend>
+      <label><input type="radio" name="w1" value="a"> An alt naming the file</label>
+      <label><input type="radio" name="w1" value="b"> A short description of it</label>
+      <label><input type="radio" name="w1" value="c" data-correct> An empty alt attribute value</label>
+      <p class="explain">Lesson 6: <code>alt=""</code> tells AT to skip it. A missing <code>alt</code> may get the file name read out.</p>
+    </fieldset>
+    <fieldset>
+      <legend>W2. A button shows the text “Send”. Which accessible name breaks 2.5.3 Label in Name?</legend>
+      <label><input type="radio" name="w2" value="a"> “Send”</label>
+      <label><input type="radio" name="w2" value="b"> “Send message”</label>
+      <label><input type="radio" name="w2" value="c" data-correct> “Submit form”</label>
+      <p class="explain">Lesson 2: the name must contain the visible text. A voice user says “Click Send” and “Submit form” doesn't match.</p>
+    </fieldset>
+    <fieldset>
+      <legend>W3. Which element should wrap a page's primary content?</legend>
+      <label><input type="radio" name="w3" value="a" data-correct> &lt;main&gt;</label>
+      <label><input type="radio" name="w3" value="b"> &lt;section&gt;</label>
+      <label><input type="radio" name="w3" value="c"> &lt;article&gt;</label>
+      <p class="explain">Lesson 4: <code>&lt;main&gt;</code> is the main landmark, which screen reader users can jump to directly.</p>
+    </fieldset>
+    <p class="score" aria-live="polite"></p>
+  </form>
+
+  <h2>1 · Before anyone submits</h2>
+
+  <p>Every field already needs a visible <code>&lt;label&gt;</code> (Lesson 2, 3.3.2). Three more things make a form understandable up front:</p>
+
+  <h3>Group related controls</h3>
+  <p>Radio buttons and checkboxes answer one question together. Wrap them in a <code>&lt;fieldset&gt;</code> whose first child is a <code>&lt;legend&gt;</code>: the legend becomes the group's question, so a screen reader can say “Choose a plan, group” before “Free, radio button”.<span class="sidenote-ref"></span><span class="sidenote">W3C WAI Forms Tutorial, <a href="https://www.w3.org/WAI/tutorials/forms/grouping/">Grouping Controls</a>; technique <a href="https://www.w3.org/WAI/WCAG22/Techniques/html/H71">H71</a>, which notes grouping matters most for radios and checkboxes.</span></p>
+
+<pre class="good-code"><code>&lt;fieldset&gt;
+  &lt;legend&gt;Choose a plan&lt;/legend&gt;
+  &lt;label&gt;&lt;input type="radio" name="plan" value="free"&gt; Free&lt;/label&gt;
+  &lt;label&gt;&lt;input type="radio" name="plan" value="pro"&gt; Pro&lt;/label&gt;
+&lt;/fieldset&gt;</code></pre>
+
+  <h3>Say what's required</h3>
+  <p>The <code>required</code> attribute exposes the field as required in the accessibility tree. Show it visibly too, for example with “(required)” in the label.</p>
+
+  <h3>Say what the field is for, in code</h3>
+  <p><a href="https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html"><strong>1.3.5 Identify Input Purpose</strong></a> (Level AA): fields that collect information <em>about the user</em> must expose their purpose in code. In HTML that means the <code>autocomplete</code> attribute with a valid token, like <code>email</code>, <code>given-name</code> or <code>new-password</code>. Browsers can then autofill, and tools can add familiar icons for people who struggle with text labels.<span class="sidenote-ref"></span><span class="sidenote">The tokens come from a fixed list in the HTML spec; W3C technique <a href="https://www.w3.org/WAI/WCAG21/Techniques/html/H98">H98</a> shows how. Fields that aren't about the user (a search box) don't need it.</span></p>
+
+  <h2>2 · When validation fails</h2>
+
+  <p>Two Level A/AA criteria set the bar for error messages:</p>
+  <ul>
+    <li><a href="https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html"><strong>3.3.1 Error Identification</strong></a> (A): the field in error is identified, and the error is described <em>in text</em>. A red border alone doesn't count.</li>
+    <li><a href="https://www.w3.org/WAI/WCAG22/Understanding/error-suggestion.html"><strong>3.3.3 Error Suggestion</strong></a> (AA): if you know how to fix it, say so. W3C's own example: “Email is not valid” passes 3.3.1, while “provide a valid email address in the format name@domain.com” passes both.</li>
+  </ul>
+
+  <p>In code, the pattern is three attributes on the field:<span class="sidenote-ref"></span><span class="sidenote">W3C technique <a href="https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA21">ARIA21: Using aria-invalid to indicate an error field</a>. It says not to set <code>aria-invalid="true"</code> before validation has run, and links the message with <code>aria-describedby</code>.</span></p>
+
+<pre class="good-code"><code>&lt;label for="email"&gt;Email&lt;/label&gt;
+&lt;input id="email" type="email" autocomplete="email" required
+       <strong>aria-invalid="true" aria-describedby="email-error"</strong>&gt;
+&lt;p id="email-error"&gt;Enter an email address like name@example.com&lt;/p&gt;</code></pre>
+
+  <ul>
+    <li><code>aria-invalid="true"</code> is the <strong>state</strong>: the field is announced as invalid. Set it only <em>after</em> validation finds a problem.</li>
+    <li><code>aria-describedby</code> adds the error text as the field's <strong>description</strong>, read after its accessible name and role. The name stays “Email”.</li>
+    <li>The message text itself carries the fix (3.3.3).</li>
+  </ul>
+
+  <h3>Move focus to an error summary</h3>
+  <p>A screen reader user who presses Submit hears… nothing, unless you tell them. A widely copied pattern from the GOV.UK Design System: on a failed submit, show an <strong>error summary</strong> at the top of the form, listing every error as a link to its field, and move focus to it.<span class="sidenote-ref"></span><span class="sidenote">GOV.UK Design System, <a href="https://design-system.service.gov.uk/components/error-summary/">Error summary</a>, used together with an <a href="https://design-system.service.gov.uk/components/error-message/">Error message</a> next to each field. The NHS version of the component, built on GOV.UK's, <a href="https://service-manual.nhs.uk/design-system/components/error-summary">moves keyboard focus to the summary</a>.</span> Give the summary <code>tabindex="-1"</code> so script can focus it (Lesson 3).</p>
+
+<pre><code>form.addEventListener("submit", (e) =&gt; {
+  const errors = validate(form);
+  if (errors.length) {
+    e.preventDefault();
+    renderErrors(errors);          // summary + inline messages + aria-invalid
+    summary.focus();               // summary has tabindex="-1"
+  }
+});</code></pre>
+
+  <p><strong>In React</strong>, these attributes are written exactly the same (<code>aria-invalid</code>, <code>aria-describedby</code>, <code>autoComplete</code> in camelCase), labels use <code>htmlFor</code>, and <code>useId()</code> gives you stable ids to connect them.<span class="sidenote-ref"></span><span class="sidenote">React docs, <a href="https://react.dev/reference/react/useId">useId</a>: its examples are exactly this, generating ids for <code>aria-describedby</code>.</span></p>
+
+  <h2>3 · Fix it yourself</h2>
+
+  <p>This sign-up form is shown <strong>right after a failed submit</strong>: the email is incomplete and the password is empty. It looks fine to a sighted mouse user and is nearly useless with a screen reader. Fix the markup; the checks tell you which criterion each fix satisfies.</p>
+
+  <div class="wide exercise" id="ex-signup"></div>
+
+  <p class="no-print"><strong>Optional, 3 minutes:</strong> with VoiceOver on (<kbd>Cmd</kbd>+<kbd>F5</kbd>), Tab into the email field before and after your fix. Listen for the name, “invalid data” and the error text.<span class="sidenote-ref"></span><span class="sidenote">According to W3C's <a href="https://www.w3.org/WAI/GL/wiki/Using_Aria-Invalid_to_Indicate_An_Error_Field">aria-invalid notes</a>, VoiceOver with Safari announces “invalid data” on focus.</span></p>
+
+  <h2>4 · Say it out loud</h2>
+
+  <p><strong>Without scrolling up</strong>, answer in about 30 seconds. Then compare.</p>
+
+  <label class="attempt-label" for="attempt">“How do you make form validation errors accessible?”</label>
+  <textarea class="attempt" id="attempt" placeholder="Your answer…"></textarea>
+
+  <details class="reveal">
+    <summary>Show a model answer</summary>
+    <p>“First the basics: every field has a visible <code>&lt;label&gt;</code>, radio groups sit in a <code>&lt;fieldset&gt;</code> with a <code>&lt;legend&gt;</code>, required fields are marked, and personal-data fields get <code>autocomplete</code> tokens for <strong>1.3.5</strong>. When validation fails, each error is <strong>described in text</strong> next to its field, not just shown in red: that's <strong>3.3.1</strong>. The message says <strong>how to fix it</strong>, like ‘Enter an email like name@example.com’, for <strong>3.3.3</strong>. I connect it with <code>aria-describedby</code> and set <code>aria-invalid="true"</code> only after validation. Then on submit I show an error summary at the top with a link to each field and <strong>move focus to it</strong>, so screen reader users know something went wrong and can jump straight to each problem.”</p>
+    <p>Check yourself: did you cover <em>text, not colour</em>, <em>how to fix</em>, <em>aria-describedby + aria-invalid</em>, <em>focus to a summary</em>, and <em>at least one SC number</em>? Three of five is a pass.</p>
+  </details>
+
+  <h2>5 · Quick retrieval quiz</h2>
+
+  <form class="quiz" data-quiz>
+    <fieldset>
+      <legend>1. Three radio buttons answer “Which plan?”. What gives the group its question?</legend>
+      <label><input type="radio" name="q1" value="a"> A paragraph placed just above the first radio.</label>
+      <label><input type="radio" name="q1" value="b" data-correct> A fieldset with a legend wrapping the radios.</label>
+      <label><input type="radio" name="q1" value="c"> An aria-label added to each of the radios.</label>
+      <p class="explain">The legend names the group, so AT announces the question when you enter it. A nearby paragraph isn't connected to anything.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>2. What does <code>aria-describedby="email-error"</code> on the input do?</legend>
+      <label><input type="radio" name="q2" value="a"> Replaces the field's accessible name with the error.</label>
+      <label><input type="radio" name="q2" value="b"> Moves focus to the error message right away.</label>
+      <label><input type="radio" name="q2" value="c" data-correct> Reads it as extra description after the name.</label>
+      <p class="explain">The name stays “Email”. The error becomes the field's description, announced after the name and role.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>3. When should <code>aria-invalid="true"</code> be set?</legend>
+      <label><input type="radio" name="q3" value="a" data-correct> Only after validation has found a problem there.</label>
+      <label><input type="radio" name="q3" value="b"> On every required field from the first render.</label>
+      <label><input type="radio" name="q3" value="c"> Never, because the required attribute already covers it.</label>
+      <p class="explain">W3C's ARIA21: don't mark a field invalid before the user has had a chance to fill it in.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>4. Changing “Invalid” to “Enter an email like name@example.com” satisfies which extra criterion?</legend>
+      <label><input type="radio" name="q4" value="a"> 2.4.7 Focus Visible, Level AA</label>
+      <label><input type="radio" name="q4" value="b"> 4.1.3 Status Messages, Level AA</label>
+      <label><input type="radio" name="q4" value="c" data-correct> 3.3.3 Error Suggestion, Level AA</label>
+      <p class="explain">3.3.1 needs the error described; 3.3.3 adds telling the user how to fix it when you know how.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>5. Why add <code>autocomplete="email"</code> for 1.3.5?</legend>
+      <label><input type="radio" name="q5" value="a" data-correct> Software can recognise the field's purpose and autofill it.</label>
+      <label><input type="radio" name="q5" value="b"> It validates the email format before the form submits.</label>
+      <label><input type="radio" name="q5" value="c"> It supplies the field's accessible name for screen readers.</label>
+      <p class="explain">It's about purpose, not naming or validation: browsers autofill, and assistive tools can adapt the field (for example with icons).</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>6. A submit fails with three errors. Where should keyboard focus go?</legend>
+      <label><input type="radio" name="q6" value="a"> Stay on the submit button so nothing moves.</label>
+      <label><input type="radio" name="q6" value="b" data-correct> To an error summary linking to each field.</label>
+      <label><input type="radio" name="q6" value="c"> To the page heading at the very top.</label>
+      <p class="explain">Focusing the summary announces that something went wrong and gives one-click routes to every problem.</p>
+    </fieldset>
+
+    <p class="score" aria-live="polite"></p>
+  </form>
+
+  <div class="primary-source">
+    <p class="label">Read next (15 minutes)</p>
+    <p><a href="https://www.w3.org/WAI/tutorials/forms/"><strong>W3C WAI: Forms Tutorial</strong></a></p>
+    <p>Short pages on labels, grouping, instructions, validation and user notifications. Read “Grouping Controls” and “User Notifications”. For a production-tested version of today's pattern, look at GOV.UK's <a href="https://design-system.service.gov.uk/components/error-summary/">Error summary</a>.</p>
+  </div>
+
+  <div class="ask-me">
+    <p><strong>Stuck or curious?</strong> Ask me in the chat. For example: “Should I validate on blur or on submit?”, “Are the browser's built-in validation bubbles accessible?”, or “How does this look with React Hook Form?”</p>
+  </div>
+
+  <p>The compressed version lives in the <a href="../reference/forms.html">Forms cheat sheet</a>, and your answer is in <a href="../reference/interview-answers.html">Interview answers</a>.</p>
+
+</main>
+
+<footer class="page-footer">
+  <nav aria-label="Lessons">
+    <a href="0006-alt-text.html">← Lesson 6: Images and alt text</a>
+    <a href="0008-aria-states-disclosure.html">Next: Lesson 8, ARIA states →</a>
+  </nav>
+</footer>
+
+<script src="../assets/quiz.js"></script>
+<script src="../assets/exercise.js"></script>
+<script>
+  const FIELDS = [
+    { key: "email", label: "Email", token: ["email"] },
+    { key: "password", label: "Password", token: ["new-password"], also: ["current-password"] },
+  ];
+  const fieldEl = (root, f) => root.querySelector(`input[name="${f.key}"]`);
+  const described = el => (el.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean)
+    .map(id => (document.getElementById(id) || {}).textContent || "").join(" ").replace(/\s+/g, " ").trim();
+  const words = s => s.split(/\s+/).filter(Boolean).length;
+
+  // Run one rule over both fields and report which ones fail.
+  function perField(root, A, title, rule) {
+    const bad = [], good = [];
+    FIELDS.forEach(f => {
+      const el = fieldEl(root, f);
+      if (!el) { bad.push(`${f.label}: field not found (keep name="${f.key}")`); return; }
+      const r = rule(el, f, A);
+      (r === true ? good : bad).push(r === true ? f.label : `${f.label}: ${r}`);
+    });
+    return bad.length
+      ? { pass: false, label: `${title}: ${bad.map(b => b.split(":")[0]).join(", ")} failing`, why: bad.join(" · ") }
+      : { pass: true, label: `${title}: ${good.join(", ")}` };
+  }
+
+  A11yExercise.mount(document.getElementById("ex-signup"), {
+    starter: `
+<form class="signup" novalidate onsubmit="event.preventDefault()">
+  <div class="error-summary">
+    <p>There is a problem</p>
+  </div>
+
+  Email
+  <input type="email" name="email" value="sam@" class="invalid">
+  <span class="error-text">Invalid</span>
+
+  <p>Choose a plan</p>
+  <label><input type="radio" name="plan" value="free" checked> Free</label>
+  <label><input type="radio" name="plan" value="pro"> Pro</label>
+
+  Password
+  <input type="password" name="password" class="invalid">
+  <span class="error-text">Required</span>
+
+  <button type="submit">Create account</button>
+</form>`,
+    solution: `
+<form class="signup" novalidate onsubmit="event.preventDefault()">
+  <div class="error-summary" tabindex="-1">
+    <h3>There is a problem</h3>
+    <ul>
+      <li><a href="#signup-email">Enter an email address like name@example.com</a></li>
+      <li><a href="#signup-password">Enter a password of at least 8 characters</a></li>
+    </ul>
+  </div>
+
+  <label for="signup-email">Email (required)</label>
+  <input type="email" id="signup-email" name="email" value="sam@"
+         autocomplete="email" required
+         aria-invalid="true" aria-describedby="signup-email-error">
+  <span class="error-text" id="signup-email-error">Enter an email address like name@example.com</span>
+
+  <fieldset>
+    <legend>Choose a plan</legend>
+    <label><input type="radio" name="plan" value="free" checked> Free</label>
+    <label><input type="radio" name="plan" value="pro"> Pro</label>
+  </fieldset>
+
+  <label for="signup-password">Password (required)</label>
+  <input type="password" id="signup-password" name="password"
+         autocomplete="new-password" required
+         aria-invalid="true" aria-describedby="signup-password-error">
+  <span class="error-text" id="signup-password-error">Enter a password of at least 8 characters</span>
+
+  <button type="submit">Create account</button>
+</form>`,
+    globals: {},
+    checks: [
+      (root, A) => perField(root, A, "Labels (3.3.2)", (el) => {
+        const { name, source } = A.nameSource(el);
+        if (source === "label element") return true;
+        return name ? `name “${name}” comes from ${source}; use a <label for>` : "no accessible name; add a <label for> pointing at an id";
+      }),
+      (root, A) => perField(root, A, "Required is exposed", (el) =>
+        el.required || el.getAttribute("aria-required") === "true" ? true : "add the required attribute"),
+      (root, A) => perField(root, A, "Error state (aria-invalid)", (el) =>
+        el.getAttribute("aria-invalid") === "true" ? true : "a red class isn't exposed; add aria-invalid=\"true\""),
+      (root, A) => perField(root, A, "Error text linked to field (3.3.1)", (el) =>
+        described(el) ? true : "the error text isn't connected; give it an id and point aria-describedby at it"),
+      (root, A) => perField(root, A, "Error says how to fix it (3.3.3)", (el) => {
+        const d = described(el);
+        if (!d) return "no linked error text yet";
+        return words(d) >= 4 ? true : `“${d}” names the problem but not the fix`;
+      }),
+      (root, A) => perField(root, A, "Input purpose (1.3.5)", (el, f) => {
+        const ac = (el.getAttribute("autocomplete") || "").trim();
+        if (f.token.includes(ac)) return true;
+        if ((f.also || []).includes(ac)) return true;
+        return ac ? `autocomplete="${ac}" isn't the right token; use "${f.token[0]}"` : `add autocomplete="${f.token[0]}"`;
+      }),
+      (root) => {
+        const radios = Array.from(root.querySelectorAll('input[name="plan"]'));
+        if (!radios.length) return { pass: false, label: "Plan group: radios not found" };
+        const fs = radios[0].closest("fieldset");
+        const lg = fs && fs.querySelector(":scope > legend");
+        const all = fs && radios.every(r => fs.contains(r));
+        if (!fs || !all) return { pass: false, label: "Plan group: radios aren't grouped", why: "Wrap them in a <fieldset> so they're announced as one group." };
+        if (!lg || !lg.textContent.trim()) return { pass: false, label: "Plan group: fieldset has no legend", why: "The <legend> is the group's question: “Choose a plan”." };
+        return { pass: true, label: `Plan group: fieldset with legend “${lg.textContent.trim()}”` };
+      },
+      (root) => {
+        const sum = root.querySelector(".error-summary");
+        if (!sum) return { pass: false, label: "Error summary: not found (keep class=\"error-summary\")" };
+        const ids = FIELDS.map(f => { const el = fieldEl(root, f); return el && el.id; });
+        if (ids.some(id => !id)) return { pass: false, label: "Error summary: fields need ids before the summary can link to them" };
+        const missing = ids.filter(id => !sum.querySelector(`a[href="#${id}"]`));
+        if (missing.length) return { pass: false, label: `Error summary: no link to ${missing.map(i => "#" + i).join(", ")}`, why: "List each error as a link to its field, so users can jump straight there." };
+        if (sum.getAttribute("tabindex") !== "-1") return { pass: false, label: "Error summary: can't receive focus", why: "Add tabindex=\"-1\" so your submit handler can call summary.focus()." };
+        return { pass: true, label: "Error summary: links to every field, focusable by script" };
+      }
+    ]
+  });
+</script>
+</body>
+</html>

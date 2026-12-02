@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 13 · How do you test for accessibility? · Web a11y</title>
+<link rel="stylesheet" href="../assets/course.css">
+<style>
+  .layers { counter-reset: layer; list-style: none; padding: 0; }
+  .layers li { counter-increment: layer; padding: 0.5rem 0 0.5rem 2.4rem; position: relative; border-bottom: 1px solid var(--rule); }
+  .layers li::before { content: counter(layer); position: absolute; left: 0; top: 0.45rem; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--ink); color: var(--paper); font: 600 0.8rem/1.7rem var(--sans); text-align: center; }
+  .preview .product { font-family: system-ui, sans-serif; max-width: 16rem; }
+  .preview .product img { display: block; width: 100%; height: auto; border-radius: 4px; }
+  .preview .product .title, .preview .product h3 { font-size: 1.05rem; font-weight: 700; margin: 0.5rem 0; }
+  .preview .product input[type="number"] { width: 4rem; font: 0.9rem system-ui, sans-serif; padding: 0.35rem; border: 1.5px solid #5a5a55; border-radius: 4px; margin: 0 0.4rem 0.6rem 0; }
+  .preview .product .add { display: inline-block; background: #2a6b3c; color: #fff; padding: 0.55rem 1rem; border-radius: 4px; font-weight: 600; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<a class="visually-hidden" href="#main">Skip to lesson</a>
+
+<header class="page-header">
+  <nav class="course-nav" aria-label="Course">
+    <a href="../index.html">Course home</a>
+    <a href="../reference/interview-answers.html">Interview answers</a>
+    <a href="../reference/testing.html">Testing cheat sheet</a>
+  </nav>
+  <p class="kicker">Lesson 13 · about 25 minutes</p>
+  <h1>How do you test for accessibility?</h1>
+  <p class="subtitle">The question every interviewer asks. The answer that lands is layered: what tools catch, what they miss, and what you do by hand.</p>
+</header>
+
+<main id="main">
+
+  <div class="goal">
+    <p><strong>Your win today:</strong> describe a five-layer testing workflow with honest numbers about automation, and write Testing Library queries that double as accessibility checks.</p>
+  </div>
+
+  <h2>0 · Warm-up from earlier lessons</h2>
+  <p>From memory, across three lessons.</p>
+
+  <form class="quiz" data-quiz>
+    <fieldset>
+      <legend>W1. A purely decorative divider image needs which <code>alt</code>?</legend>
+      <label><input type="radio" name="w1" value="a" data-correct> <code>alt=""</code>, so AT skips it entirely.</label>
+      <label><input type="radio" name="w1" value="b"> <code>alt="divider"</code>, so AT announces it clearly.</label>
+      <label><input type="radio" name="w1" value="c"> No alt, so AT ignores it.</label>
+      <p class="explain">Lesson 6: empty alt marks it as decorative. With no alt at all, some screen readers read out the file name instead.</p>
+    </fieldset>
+    <fieldset>
+      <legend>W2. A “Saved” message is inserted inside a brand-new <code>aria-live</code> div. What happens?</legend>
+      <label><input type="radio" name="w2" value="a"> Announced twice, because live regions always repeat themselves.</label>
+      <label><input type="radio" name="w2" value="b" data-correct> Often silent, because the region must already exist.</label>
+      <label><input type="radio" name="w2" value="c"> Announced assertively, interrupting whatever the user was hearing.</label>
+      <p class="explain">Lesson 11: put the empty live region in the page first, then change its content.</p>
+    </fieldset>
+    <fieldset>
+      <legend>W3. In an APG tabs widget, how does a keyboard user move between tabs?</legend>
+      <label><input type="radio" name="w3" value="a"> With Tab, because every tab is its own stop.</label>
+      <label><input type="radio" name="w3" value="b"> With Enter, which cycles through the whole tab list.</label>
+      <label><input type="radio" name="w3" value="c" data-correct> With arrows, while the tab list keeps one stop.</label>
+      <p class="explain">Lesson 10: roving tabindex. One Tab stop for the whole tab list, arrow keys inside it.</p>
+    </fieldset>
+    <p class="score" aria-live="polite"></p>
+  </form>
+
+  <h2>1 · No single tool is enough</h2>
+
+  <p>Two numbers worth knowing, with their caveats:</p>
+  <ul>
+    <li><strong>About 40%, at best.</strong> The UK Government Digital Service built a page with 142 deliberate barriers and ran 13 automated tools over it. The best one found 40% and the worst found 13%.<span class="sidenote-ref"></span><span class="sidenote">GDS, <a href="https://alphagov.github.io/accessibility-tool-audit/">How do automated accessibility checkers compare?</a> (results last updated 2018), and the original write-up: <a href="https://accessibility.blog.gov.uk/2017/02/24/what-we-found-when-we-tested-tools-on-the-worlds-least-accessible-webpage/">What we found when we tested tools on the world's least-accessible webpage</a>.</span></li>
+    <li><strong>About 57%, by volume.</strong> Deque, the company behind axe, analysed its own first-time audits and found its automated rules caught 57% of the issues it logged. It counts issues, not criteria, so common bugs like missing labels weigh more. It's also a vendor measuring its own tool.<span class="sidenote-ref"></span><span class="sidenote">Deque, <a href="https://www.deque.com/blog/automated-testing-study-identifies-57-percent-of-digital-accessibility-issues/">Automated testing study identifies 57 percent of digital accessibility issues</a> (2021): over 2,000 audits and nearly 300,000 issues.</span></li>
+  </ul>
+  <p>Either way, the interview point is the same: <strong>automation finds a real share of issues, never all of them.</strong> A tool can tell an image has no <code>alt</code>; it can't tell that the <code>alt</code> describes the wrong photo, or that the focus order makes no sense. GDS's own advice is to combine automated tools with manual checks, an accessibility audit and user testing.</p>
+
+  <h2>2 · Five layers</h2>
+
+  <ol class="layers">
+    <li><strong>Lint while you type.</strong> <a href="https://github.com/jsx-eslint/eslint-plugin-jsx-a11y">eslint-plugin-jsx-a11y</a> is a static checker for JSX. It flags <code>onClick</code> on a <code>&lt;div&gt;</code>, an <code>&lt;img&gt;</code> without <code>alt</code>, a label with no control. Because it only reads source, its maintainers recommend pairing it with a check of the rendered DOM.</li>
+    <li><strong>Component tests that query like AT.</strong> Testing Library recommends <code>getByRole</code> as the query to reach for first: it finds elements by role and accessible name, the way assistive technology does.<span class="sidenote-ref"></span><span class="sidenote">Testing Library, <a href="https://testing-library.com/docs/queries/about/#priority">query priority</a> and <a href="https://testing-library.com/docs/queries/byrole/">ByRole</a>.</span> If your test can't find “the Save button”, neither can a screen reader user. Add <a href="https://github.com/NickColley/jest-axe">jest-axe</a> to run axe rules on the rendered component; its README is explicit that this doesn't guarantee the result is accessible.</li>
+    <li><strong>Page scans.</strong> Run axe DevTools or Lighthouse's accessibility audit on whole pages, by hand or in CI.</li>
+    <li><strong>A 10-minute manual pass.</strong> Keyboard only (<a href="0003-keyboard-focus.html">Lesson 3</a>), zoom to 200% and 400% (<a href="0012-color-contrast-visual.html">Lesson 12</a>), a screen reader pass with VoiceOver (<a href="0005-voiceover-testing.html">Lesson 5</a>), and a look at the headings list (<a href="0004-headings-landmarks.html">Lesson 4</a>).</li>
+    <li><strong>Real people.</strong> An expert audit for big releases, and usability testing with disabled users. Nothing else tells you whether the experience actually works.</li>
+  </ol>
+
+<pre><code>// ProductCard.test.jsx: the queries are the accessibility checks
+import { render, screen } from '@testing-library/react';
+import { axe } from 'jest-axe';
+
+test('product card is usable by role and name', async () =&gt; {
+  const { container } = render(&lt;ProductCard /&gt;);
+  screen.getByRole('heading', { name: 'Linen shirt' });
+  screen.getByRole('spinbutton', { name: 'Quantity' });
+  screen.getByRole('button', { name: 'Add to cart' });
+  expect(await axe(container)).toHaveNoViolations();   // needs jest-axe's matcher set up
+});</code></pre>
+
+  <h2>3 · React-specific traps</h2>
+  <ul>
+    <li><strong><code>htmlFor</code>, not <code>for</code></strong>, on labels, and the ids must be unique on the page. <a href="https://react.dev/reference/react/useId"><code>useId</code></a> exists for exactly this: generating ids to pass to <code>htmlFor</code>, <code>aria-describedby</code> and friends, stable between server and client.</li>
+    <li><strong><code>onClick</code> on a <code>&lt;div&gt;</code></strong> is Lesson 1 in JSX form. The lint rules <code>click-events-have-key-events</code> and <code>no-static-element-interactions</code> catch it.</li>
+    <li><strong>Route changes are silent.</strong> A client-side navigation doesn't reload the page, so nothing tells a screen reader user the page changed. Move focus and update the title, as in <a href="0011-live-regions.html">Lesson 11</a>.</li>
+  </ul>
+
+  <h2>4 · Fix it yourself: make the tests pass</h2>
+
+  <p>Below, the “checks” are the four <code>getByRole</code> queries from the test above, run against your markup with a simplified role and name lookup. Every failure is a real accessibility bug. Fix the markup until all four tests find their element.</p>
+
+  <div class="wide exercise" id="ex-tests"></div>
+
+  <h2>5 · Say it out loud</h2>
+
+  <p><strong>Without scrolling up</strong>, answer in about 45 seconds. Then compare.</p>
+
+  <label class="attempt-label" for="attempt">“How do you test for accessibility?”</label>
+  <textarea class="attempt" id="attempt" placeholder="Your answer…"></textarea>
+
+  <details class="reveal">
+    <summary>Show a model answer</summary>
+    <p>“In layers, because no tool catches everything. When GDS tested 13 automated checkers on a page with 142 known barriers, the best found about 40%. So: <strong>lint</strong> with eslint-plugin-jsx-a11y while I code. <strong>Component tests</strong> with Testing Library's <code>getByRole</code>, which only finds elements by their role and accessible name, so a passing test means assistive technology can find them too, plus <strong>jest-axe</strong> on the rendered output. <strong>Page scans</strong> with axe or Lighthouse in CI. Then a <strong>manual pass</strong>: keyboard only, zoom to 400%, and a quick VoiceOver run through the flow. And for anything big, an <strong>audit and testing with disabled users</strong>, because judgment calls like whether alt text is accurate or focus order makes sense need a human.”</p>
+    <p>Check yourself: did you say <em>automation isn't enough</em> (with a number), name <em>a linter</em>, <em>getByRole</em>, <em>a manual keyboard + screen reader pass</em>, and <em>real users</em>? Three of five is a pass.</p>
+  </details>
+
+  <h2>6 · Quick retrieval quiz</h2>
+
+  <form class="quiz" data-quiz>
+    <fieldset>
+      <legend>1. In GDS's audit of 13 automated tools against 142 known barriers, how much did the best tool find?</legend>
+      <label><input type="radio" name="q1" value="a"> Nearly all, about 90 percent</label>
+      <label><input type="radio" name="q1" value="b"> About two thirds, 66 percent</label>
+      <label><input type="radio" name="q1" value="c" data-correct> Under half, about 40 percent</label>
+      <p class="explain">The best found 40%, the worst 13%. Deque's own data puts axe at 57% by issue volume; either way, manual testing stays.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>2. Why prefer <code>getByRole</code> over <code>getByTestId</code>?</legend>
+      <label><input type="radio" name="q2" value="a" data-correct> It fails when AT couldn't find the element either.</label>
+      <label><input type="radio" name="q2" value="b"> It runs faster because it skips the accessibility tree.</label>
+      <label><input type="radio" name="q2" value="c"> It works without rendering the component into the DOM.</label>
+      <p class="explain">It queries by role and accessible name, the same things assistive technology relies on. A <code>data-testid</code> passes on a div that nobody else can use.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>3. What can eslint-plugin-jsx-a11y <em>not</em> detect?</legend>
+      <label><input type="radio" name="q3" value="a"> An onClick handler placed on a plain div</label>
+      <label><input type="radio" name="q3" value="b" data-correct> Whether the rendered page has good colour contrast</label>
+      <label><input type="radio" name="q3" value="c"> An img element written without any alt attribute</label>
+      <p class="explain">It reads JSX source, not rendered pixels or computed styles. Contrast needs a runtime tool like axe or a contrast checker.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>4. jest-axe reports no violations for a component. What can you conclude?</legend>
+      <label><input type="radio" name="q4" value="a"> The component is fully accessible and ready to ship.</label>
+      <label><input type="radio" name="q4" value="b"> The component meets every WCAG 2.2 AA success criterion.</label>
+      <label><input type="radio" name="q4" value="c" data-correct> Only that the rules axe can check found nothing.</label>
+      <p class="explain">jest-axe's own README says it doesn't guarantee accessibility. Keyboard behaviour, reading order and meaning still need a human.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>5. In a reusable React input component, how do you connect the label to the input?</legend>
+      <label><input type="radio" name="q5" value="a" data-correct> useId for the id, and htmlFor on the label.</label>
+      <label><input type="radio" name="q5" value="b"> Math.random for the id, and for on the label.</label>
+      <label><input type="radio" name="q5" value="c"> A hard-coded id, and an aria-label on the label.</label>
+      <p class="explain"><code>useId</code> gives a unique id that matches between server and client render. React spells the attribute <code>htmlFor</code>. A hard-coded id breaks as soon as the component appears twice.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>6. Which of these bugs needs a human to judge?</legend>
+      <label><input type="radio" name="q6" value="a"> An image element with no alt attribute at all</label>
+      <label><input type="radio" name="q6" value="b" data-correct> Alt text that exists but describes the wrong thing</label>
+      <label><input type="radio" name="q6" value="c"> Grey body text measuring 2.8:1 against a white background</label>
+      <p class="explain">Missing alt and low contrast are measurable, so tools catch them. Whether alt text is <em>right</em> is a judgment only a person can make.</p>
+    </fieldset>
+
+    <p class="score" aria-live="polite"></p>
+  </form>
+
+  <div class="primary-source">
+    <p class="label">Read next (10–15 minutes)</p>
+    <p><a href="https://web.dev/learn/accessibility/test-automated"><strong>web.dev Learn Accessibility: Automated testing</strong></a></p>
+    <p>A free, tool-neutral module on linters, browser extensions and CI checks, and why they're only the start. Then skim the GDS <a href="https://alphagov.github.io/accessibility-tool-audit/">tool audit results</a> to see which barriers every tool missed.</p>
+  </div>
+
+  <div class="ask-me">
+    <p><strong>Stuck or curious?</strong> Ask me in the chat. For example: “How do I set up jest-axe in Vitest?”, “Can Playwright run axe?”, or “What does an accessibility audit report look like?” I'm your teacher for this.</p>
+  </div>
+
+  <p>The workflow is in the <a href="../reference/testing.html">Testing cheat sheet</a>, and your answer is in <a href="../reference/interview-answers.html">Interview answers</a>.</p>
+
+</main>
+
+<footer class="page-footer">
+  <nav aria-label="Lessons">
+    <a href="0012-color-contrast-visual.html">← Lesson 12: Contrast, zoom and touch</a>
+    <a href="0014-mock-interview.html">Next: Lesson 14, Capstone mock interview →</a>
+  </nav>
+</footer>
+
+<script src="../assets/quiz.js"></script>
+<script src="../assets/exercise.js"></script>
+<script>
+  /* A tiny getByRole: role from the element (simplified), name from A11yExercise's name computation. */
+  function roleOf(el) {
+    const explicit = el.getAttribute("role");
+    if (explicit) return explicit.split(/\s+/)[0];
+    const tag = el.tagName.toLowerCase();
+    if (/^h[1-6]$/.test(tag)) return "heading";
+    if (tag === "img") return el.getAttribute("alt") === "" ? "presentation" : "img";
+    if (tag === "select") return el.multiple ? "listbox" : "combobox";
+    if (tag === "textarea") return "textbox";
+    if (tag === "input") {
+      const t = (el.getAttribute("type") || "text").toLowerCase();
+      return ({ number: "spinbutton", button: "button", submit: "button", reset: "button", checkbox: "checkbox", radio: "radio", search: "searchbox", range: "slider" })[t] || "textbox";
+    }
+    return A11yExercise.role(el);
+  }
+  function nameOf(el) {
+    // Headings get their name from content.
+    if (roleOf(el) === "heading" && !el.getAttribute("aria-label") && !el.getAttribute("aria-labelledby")) return el.textContent.replace(/\s+/g, " ").trim();
+    return A11yExercise.accessibleName(el);
+  }
+  function queryAllByRole(root, role, name) {
+    return Array.from(root.querySelectorAll("*")).filter(el => roleOf(el) === role && (
+      name instanceof RegExp ? name.test(nameOf(el)) : nameOf(el) === name));
+  }
+  function test(role, name) {
+    const shown = name instanceof RegExp ? String(name) : `'${name}'`;
+    const label = `getByRole('${role}', { name: ${shown} })`;
+    return (root) => {
+      const found = queryAllByRole(root, role, name);
+      if (found.length === 1) return { pass: true, label: `${label} found <${found[0].tagName.toLowerCase()}>` };
+      if (found.length > 1) return { pass: false, label: `${label} found ${found.length} elements`, why: "getByRole throws when more than one element matches." };
+      const sameRole = Array.from(root.querySelectorAll("*")).filter(el => roleOf(el) === role);
+      return { pass: false, label: `${label}: no element found`,
+        why: sameRole.length ? `An element with role “${role}” exists, but its accessible name is “${nameOf(sameRole[0]) || "(empty)"}”.` : `Nothing in the markup has the role “${role}”.` };
+    };
+  }
+
+  const IMG = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="140"><rect width="320" height="140" fill="#e8dcc4"/><path d="M120 30h80l25 25-15 15-10-10v60h-80V60l-10 10-15-15z" fill="#c9b48a"/></svg>');
+
+  A11yExercise.mount(document.getElementById("ex-tests"), {
+    starter: `
+<div class="product">
+  <img src="${IMG}">
+  <div class="title">Linen shirt</div>
+  <input type="number" value="1" min="1">
+  <div class="add" onclick="addToCart()">Add to cart</div>
+</div>`,
+    solution: `
+<div class="product">
+  <img src="${IMG}" alt="Linen shirt in sand, front view">
+  <h3>Linen shirt</h3>
+  <label for="qty">Quantity</label>
+  <input id="qty" type="number" value="1" min="1">
+  <button type="button" onclick="addToCart()">Add to cart</button>
+</div>`,
+    globals: { addToCart() {} },
+    checks: [
+      test("img", /linen shirt/i),
+      test("heading", "Linen shirt"),
+      test("spinbutton", "Quantity"),
+      test("button", "Add to cart"),
+    ]
+  });
+</script>
+</body>
+</html>

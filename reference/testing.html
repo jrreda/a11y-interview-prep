@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testing cheat sheet · Web a11y reference</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body class="reference">
+<header class="page-header">
+  <nav class="course-nav" aria-label="Course">
+    <a href="../index.html">Course home</a>
+    <a href="interview-answers.html">Interview answers</a>
+    <a href="../lessons/0013-testing-workflow.html">Lesson 13</a>
+  </nav>
+  <p class="kicker">Reference</p>
+  <h1>Testing cheat sheet</h1>
+  <p class="subtitle">A layered workflow, the numbers behind it, and React snippets. From <a href="../lessons/0013-testing-workflow.html">Lesson 13</a>.</p>
+</header>
+<main>
+<div class="columns">
+
+<section>
+<h2>Five layers</h2>
+<table>
+<thead><tr><th scope="col">Layer</th><th scope="col">Tool</th><th scope="col">Catches</th></tr></thead>
+<tbody>
+<tr><td>1 Lint</td><td><a href="https://github.com/jsx-eslint/eslint-plugin-jsx-a11y">eslint-plugin-jsx-a11y</a></td><td>Source patterns: div onClick, img without alt</td></tr>
+<tr><td>2 Component tests</td><td><a href="https://testing-library.com/docs/queries/byrole/">getByRole</a>, <a href="https://github.com/NickColley/jest-axe">jest-axe</a></td><td>Missing roles and names; axe rules on rendered DOM</td></tr>
+<tr><td>3 Page scans</td><td>axe DevTools, Lighthouse</td><td>Contrast, labels, ARIA misuse on real pages</td></tr>
+<tr><td>4 Manual pass</td><td>Keyboard, zoom, VoiceOver</td><td>Focus order, traps, announcements, reflow</td></tr>
+<tr><td>5 People</td><td>Audit, user testing</td><td>Whether it actually works for disabled users</td></tr>
+</tbody>
+</table>
+</section>
+
+<section>
+<h2>How much does automation find?</h2>
+<p><strong>GDS (UK):</strong> 142 known barriers, 13 tools: best 40%, worst 13% (<a href="https://alphagov.github.io/accessibility-tool-audit/">tool audit</a>, 2018).</p>
+<p><strong>Deque:</strong> 57% of issues by volume in its own audit data (<a href="https://www.deque.com/blog/automated-testing-study-identifies-57-percent-of-digital-accessibility-issues/">2021 study</a>; vendor figure, counts issues not criteria).</p>
+<p>Say: “a real share, never all; judgment needs a human”.</p>
+</section>
+
+<section>
+<h2>Component test</h2>
+<pre><code>render(&lt;ProductCard /&gt;);
+screen.getByRole('heading', { name: 'Linen shirt' });
+screen.getByRole('spinbutton', { name: 'Quantity' });
+screen.getByRole('button', { name: 'Add to cart' });
+expect(await axe(container)).toHaveNoViolations();</code></pre>
+<p>Query priority: role first (<a href="https://testing-library.com/docs/queries/about/#priority">Testing Library</a>). jest-axe: “does not guarantee” accessibility.</p>
+</section>
+
+<section>
+<h2>React traps</h2>
+<ul>
+<li><code>htmlFor</code>, not <code>for</code>.</li>
+<li>Ids from <a href="https://react.dev/reference/react/useId"><code>useId</code></a> for <code>htmlFor</code> / <code>aria-describedby</code>; one call, add suffixes for related ids.</li>
+<li><code>onClick</code> on div → lint rules <code>no-static-element-interactions</code>, <code>click-events-have-key-events</code>.</li>
+<li>Client-side route change: move focus, update <code>document.title</code> (<a href="../lessons/0011-live-regions.html">L11</a>).</li>
+</ul>
+</section>
+
+<section>
+<h2>10-minute manual pass</h2>
+<ol>
+<li><strong>Keyboard only:</strong> Tab / Shift+Tab through; Enter, Space, Esc, arrows; focus always visible, order logical, no traps.</li>
+<li><strong>Zoom:</strong> 200%, then 1280px window at 400%: one column, nothing cut off.</li>
+<li><strong>VoiceOver:</strong> <kbd>Cmd</kbd>+<kbd>F5</kbd>; rotor for headings, landmarks, form controls; every control says name + role + state.</li>
+<li><strong>Contrast:</strong> spot-check text and borders.</li>
+<li><strong>Dynamic:</strong> trigger errors, toasts, dialogs; are they announced and is focus sensible?</li>
+</ol>
+</section>
+
+<section>
+<h2>Sources</h2>
+<p><a href="https://web.dev/learn/accessibility/test-automated">web.dev: Automated testing</a> · <a href="https://accessibility.blog.gov.uk/2017/02/24/what-we-found-when-we-tested-tools-on-the-worlds-least-accessible-webpage/">GDS blog (2017)</a></p>
+</section>
+
+</div>
+</main>
+</body>
+</html>

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alt text cheat sheet · Web a11y reference</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body class="reference">
+<header class="page-header">
+  <nav class="course-nav" aria-label="Course">
+    <a href="../index.html">Course home</a>
+    <a href="interview-answers.html">Interview answers</a>
+    <a href="../lessons/0006-alt-text.html">Lesson 6</a>
+  </nav>
+  <p class="kicker">Reference</p>
+  <h1>Alt text cheat sheet</h1>
+  <p class="subtitle">Decide by the image's job, not its look. From <a href="../lessons/0006-alt-text.html">Lesson 6</a>.</p>
+</header>
+<main>
+<div class="columns">
+
+<section>
+<h2>Decision table</h2>
+<table>
+<thead><tr><th scope="col">Image is…</th><th scope="col">Alternative</th></tr></thead>
+<tbody>
+<tr><td>Informative (photo, illustration)</td><td>Short description of its meaning in context</td></tr>
+<tr><td>Decorative</td><td><code>alt=""</code>, or a CSS background (<a href="https://www.w3.org/WAI/WCAG22/Techniques/css/C9">C9</a>)</td></tr>
+<tr><td>Functional (only content of a link/button)</td><td>The action or destination: “Search”, “Chef's Table home”</td></tr>
+<tr><td>Image of text</td><td>The same text. Better: real text (<a href="https://www.w3.org/WAI/WCAG22/Understanding/images-of-text.html">1.4.5</a>)</td></tr>
+<tr><td>Complex (chart, diagram)</td><td>Short alt + full data as text nearby (<code>&lt;figcaption&gt;</code>, table, link)</td></tr>
+</tbody>
+</table>
+<p>Source: W3C <a href="https://www.w3.org/WAI/tutorials/images/decision-tree/">alt decision tree</a>.</p>
+</section>
+
+<section>
+<h2>Empty vs missing</h2>
+<pre class="good-code"><code>&lt;img src="flourish.svg" alt=""&gt;  <span>&lt;!-- skipped --&gt;</span></code></pre>
+<pre class="bad-code"><code>&lt;img src="flourish.svg"&gt;         <span>&lt;!-- may read the file name --&gt;</span></code></pre>
+<p>(<a href="https://webaim.org/techniques/alttext/">WebAIM</a>)</p>
+</section>
+
+<section>
+<h2>Writing rules</h2>
+<ul>
+<li>No “image of / picture of”: AT already says image (<a href="https://webaim.org/techniques/alttext/">WebAIM</a>)</li>
+<li>Context decides: same photo, different alt on different pages</li>
+<li>Short. Long content goes on the page</li>
+<li>No file names. In a link, the alt <em>is</em> the link's accessible name</li>
+<li>CSS backgrounds only for decoration (<a href="https://www.w3.org/WAI/WCAG21/Techniques/failures/F3">F3</a>)</li>
+</ul>
+</section>
+
+<section>
+<h2>Icons and inline SVG</h2>
+<p><strong>Decorative / next to text:</strong></p>
+<pre><code>&lt;svg aria-hidden="true" …&gt;</code></pre>
+<p><strong>Informative, standalone:</strong></p>
+<pre><code>&lt;svg role="img" aria-label="Rated 4 out of 5" …&gt;</code></pre>
+<p>SVG <code>&lt;title&gt;</code> support is inconsistent; prefer <code>role="img"</code> + an ARIA name and test (<a href="https://www.w3.org/WAI/standards-guidelines/act/rules/7d6734/2022-06-23/">W3C ACT rule</a>).</p>
+<p><strong>Icon-only button:</strong> name the <em>button</em> (<code>aria-label</code>), hide the icon. See <a href="names.html">Names</a>.</p>
+</section>
+
+<section>
+<h2>WCAG criteria</h2>
+<p><a href="https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html"><strong>1.1.1 Non-text Content</strong></a> (A): text alternative that serves the same purpose.</p>
+<p><a href="https://www.w3.org/WAI/WCAG22/Understanding/images-of-text.html"><strong>1.4.5 Images of Text</strong></a> (AA): use real text unless the image is essential (logos).</p>
+</section>
+
+<section>
+<h2>Check it yourself</h2>
+<p><strong>DevTools:</strong> Accessibility pane on the image or its link: is the name useful on its own?</p>
+<p><strong>Read without images:</strong> does the page still make sense with each alt in place of its image?</p>
+<p><strong>VoiceOver:</strong> VO+Right through the content; decorative images should be silent.</p>
+</section>
+
+</div>
+</main>
+</body>
+</html>

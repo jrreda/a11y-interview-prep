@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interview answers · Web a11y reference</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body class="reference">
+<header class="page-header">
+  <nav class="course-nav" aria-label="Course">
+    <a href="../index.html">Course home</a>
+    <a href="buttons.html">Buttons cheat sheet</a>
+    <a href="names.html">Names cheat sheet</a>
+  </nav>
+  <p class="kicker">Reference · grows every lesson</p>
+  <h1>Interview answers</h1>
+  <p class="subtitle">Fourteen thirty-second answers to the questions front-end interviewers ask. Cover the answer, say yours out loud, then check.</p>
+</header>
+<main>
+
+<section>
+<h2>“What's wrong with a clickable <code>&lt;div&gt;</code>?”</h2>
+<p><strong>Hit five points:</strong> role · focus · activation · a WCAG number · first rule of ARIA.</p>
+<details class="reveal">
+<summary>Show answer</summary>
+<p>A <code>&lt;div&gt;</code> has no semantics. <strong>Role:</strong> exposed as generic, so a screen reader never says “button”. <strong>Focus:</strong> not in the Tab order. <strong>Activation:</strong> even with <code>tabindex</code>, <code>onclick</code> won't fire on Enter or Space. Fails <a href="https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html">2.1.1 Keyboard</a> and <a href="https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html">4.1.2 Name, Role, Value</a> (both A). Patchable with <code>role="button"</code> + <code>tabindex="0"</code> + key handlers, but the <a href="https://www.w3.org/TR/using-aria/#rule1">first rule of ARIA</a> says use the native element. Icon-only? Still needs an accessible name (<code>aria-label</code>).</p>
+</details>
+<p class="meta"><span>From <a href="../lessons/0001-why-a-div-isnt-a-button.html">Lesson 1</a></span></p>
+</section>
+
+<section>
+<h2>“How do you give a control an accessible name? When would you use <code>aria-label</code>?”</h2>
+<p><strong>Hit five points:</strong> who uses the name · order of sources · visible text first · when aria-label fits · 2.5.3.</p>
+<details class="reveal">
+<summary>Show answer</summary>
+<p>The name is what a screen reader announces and what a voice user says. The browser takes the first source that works: <code>aria-labelledby</code> → <code>aria-label</code> → native (<code>&lt;label&gt;</code>, <code>alt</code>) → content → fallback <code>title</code> / <code>placeholder</code>. Prefer visible text through native HTML (<a href="https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/">APG cardinal rules</a>). <code>aria-labelledby</code> when the visible text is elsewhere (dialog heading); <code>aria-label</code> only with no visible text (icon button), short, no “button”. Gotchas: visible text must be in the name (<a href="https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html">2.5.3 Label in Name</a>); placeholder isn't a label (<a href="https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html">3.3.2</a>).</p>
+</details>
+<p class="meta"><span>From <a href="../lessons/0002-every-control-needs-a-name.html">Lesson 2</a></span></p>
+</section>
+
+<section>
+<h2>“A designer wants to remove the focus outline. What do you tell them?”</h2>
+<p><strong>Hit five points:</strong> who needs it · 2.4.7 · :focus-visible · 2.4.11 · order / tabindex.</p>
+<details class="reveal">
+<summary>Show answer</summary>
+<p>The outline is the keyboard user's cursor; removing it fails <a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html">2.4.7 Focus Visible</a> (AA). Restyle it to the brand and use <code>:focus-visible</code> so it shows for keyboard focus but usually not after a mouse click. Also check that sticky headers never fully cover it (<a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html">2.4.11</a>, AA, new in 2.2), and that Tab order matches visual order: no CSS reordering of focusable items, no positive tabindex (<a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html">2.4.3</a>).</p>
+</details>
+<p class="meta"><span>From <a href="../lessons/0003-keyboard-focus.html">Lesson 3</a></span></p>
+</section>
+
+<section>
+<h2>“How does a screen reader user find their way around a page?”</h2>
+<p><strong>Hit five points:</strong> jumping, not reading · headings · landmarks from semantic HTML · title · lang.</p>
+<details class="reveal">
+<summary>Show answer</summary>
+<p>They jump rather than read: 71.6% navigate long pages by headings first (<a href="https://webaim.org/projects/screenreadersurvey10/">WebAIM survey #10</a>), and also by landmarks, links and form controls. So: real headings in a logical outline, one <code>h1</code>, no skipped levels (<a href="https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html">1.3.1</a>, <a href="https://www.w3.org/WAI/WCAG22/Understanding/headings-and-labels.html">2.4.6</a>). Landmarks from <code>header</code>/<code>nav</code>/<code>main</code>/<code>footer</code>, with unique labels when repeated (<a href="https://www.w3.org/WAI/ARIA/apg/practices/landmark-regions/">APG</a>). A descriptive title, updated on SPA route changes (<a href="https://www.w3.org/WAI/WCAG22/Understanding/page-titled.html">2.4.2</a>), and <code>&lt;html lang&gt;</code> (<a href="https://www.w3.org/WAI/WCAG22/Understanding/language-of-page.html">3.1.1</a>).</p>
+</details>
+<p class="meta"><span>From <a href="../lessons/0004-headings-landmarks.html">Lesson 4</a></span></p>
+</section>
+
+<section>
+<h2>“Walk me through how you'd test a component with a screen reader.”</h2>
+<p><strong>Hit five points:</strong> Safari pairing · Tab vs VO-arrows · name/role/state · rotor · other screen readers.</p>
+<details class="reveal">
+<summary>Show answer</summary>
+<p>VoiceOver with Safari (<a href="https://webaim.org/articles/voiceover/">WebAIM</a>). Tab to it: reachable, sensible order, announced with name, role, state? Operate it with Enter, Space and VO+Space; listen for the result. VO+arrows around it, since Tab only visits focusable things. Rotor (VO+U): do headings, links and controls make sense as lists? Afterwards: where did focus go, and were changes announced? Then NVDA too, because screen readers differ (<a href="https://webaim.org/blog/three-things-voiceover/">WebAIM</a>). Screen reader testing sits alongside keyboard, zoom and automated checks.</p>
+</details>
+<p class="meta"><span>From <a href="../lessons/0005-voiceover-testing.html">Lesson 5</a></span></p>
+</section>
+
+<section>
+<h2>“How do you decide what alt text to write for an image?”</h2>
+<p><strong>Hit five points:</strong> job not look · empty vs missing alt · functional = action · complex = long description · 1.1.1.</p>
+<details class="reveal">
+<summary>Show answer</summary>
+<p>Start from the image's job on the page. <strong>Informative:</strong> short description of its meaning in context. <strong>Decorative:</strong> <code>alt=""</code> so AT skips it (a missing <code>alt</code> may get the file name read). <strong>Functional</strong> (only content of a link/button): the action or destination, “Search”, not “magnifying glass”. <strong>Complex:</strong> short alt plus the data as text nearby. Never “image of”. Inline SVG: <code>role="img"</code> + <code>aria-label</code>, or <code>aria-hidden</code> if decorative. All <a href="https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html">1.1.1 Non-text Content</a> (A); see the <a href="https://www.w3.org/WAI/tutorials/images/decision-tree/">W3C alt decision tree</a>.</p>
+</details>
+<p class="meta"><span>From <a href="../lessons/0006-alt-text.html">Lesson 6</a></span></p>
+</section>
+
+<section>
+<h2>“How do you make form validation errors accessible?”</h2>
+<p><strong>Hit five points:</strong> text not colour · how to fix · aria-describedby + aria-invalid · focus to a summary · an SC number.</p>
+<details class="reveal">
+<summary>Show answer</summary>
+<p>Basics first: visible <code>&lt;label&gt;</code>s, radios in <code>&lt;fieldset&gt;</code> + <code>&lt;legend&gt;</code>, <code>required</code>, <code>autocomplete</code> tokens (<a href="https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html">1.3.5</a>). On failure: describe each error in text next to its field (<a href="https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html">3.3.1</a>), say how to fix it (<a href="https://www.w3.org/WAI/WCAG22/Understanding/error-suggestion.html">3.3.3</a>), link it with <code>aria-describedby</code>, set <code>aria-invalid="true"</code> only after validation (<a href="https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA21">ARIA21</a>). Then show an error summary with a link to each field and move focus to it (<a href="https://design-system.service.gov.uk/components/error-summary/">GOV.UK pattern</a>).</p>
+</details>
+<p class="meta"><span>From <a href="../lessons/0007-forms-errors.html">Lesson 7</a></span></p>
+</section>
+
+<section>
+<h2>“When should you use ARIA? Give an example.”</h2>
+<p><strong>Hit five points:</strong> native first · ARIA changes announcement not behaviour · a concrete state · keep it in sync · one other rule.</p>
+<details class="reveal">
+<summary>Show answer</summary>
+<p>As little as possible: the <a href="https://www.w3.org/TR/using-aria/">first rule of ARIA</a> is native HTML first, because ARIA adds no focus or keyboard behaviour. Use it to say what HTML can't, mostly <strong>states</strong> on custom widgets. Example: a show/hide FAQ: a real <code>&lt;button&gt;</code> with <code>aria-expanded</code> flipped in the same handler that hides the panel (one <code>useState</code> in React), per the <a href="https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/">APG Disclosure pattern</a>; or just <code>&lt;details&gt;</code>. Other rules: no <code>aria-hidden</code> on focusable elements, ARIA widgets must work by keyboard, every control needs a name.</p>
+</details>
+<p class="meta"><span>From <a href="../lessons/0008-aria-states-disclosure.html">Lesson 8</a></span></p>
+</section>
+
+<section>
+<h2>“Walk me through building an accessible modal dialog.”</h2>
+<p><strong>Hit five points:</strong> the five promises · showModal() · name via aria-labelledby · what you'd owe without &lt;dialog&gt; · 2.1.2 / 2.4.3.</p>
+<details class="reveal">
+<summary>Show answer</summary>
+<p>Five promises: name + role, focus moves in, focus stays in, Esc closes, focus returns to the opener (<a href="https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/">APG</a>). Native <code>&lt;dialog&gt;</code> + <code>showModal()</code> gives an inert page, Esc, initial focus and focus return (<a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/dialog">MDN</a>). Add <code>aria-labelledby</code> → heading and a real Close button (<code>form method="dialog"</code>); no <code>role</code>, <code>aria-modal</code> or <code>tabindex</code> on it. React: <code>showModal()</code> in an effect on a ref, listen for <code>close</code>. Without &lt;dialog&gt;: role + <code>aria-modal</code>, trap, <code>inert</code>, Esc, restore focus. Containing focus isn't a <a href="https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap.html">2.1.2</a> trap if Esc exits; returning focus serves <a href="https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html">2.4.3</a>.</p>
+</details>
+<p class="meta"><span>From <a href="../lessons/0009-modal-dialogs.html">Lesson 9</a></span></p>
+</section>
+
+<section>
+<h2>“How would you make a tabs component accessible?”</h2>
+<p><strong>Hit five points:</strong> three roles · aria-selected · roving tabindex · arrows that wrap · automatic vs manual.</p>
+<details class="reveal">
+<summary>Show answer</summary>
+<p>Follow the <a href="https://www.w3.org/WAI/ARIA/apg/patterns/tabs/">APG Tabs pattern</a>: named <code>tablist</code>, <code>tab</code> buttons with <code>aria-selected</code> and <code>aria-controls</code>, <code>tabpanel</code>s <code>aria-labelledby</code> their tab. Roving tabindex: active tab <code>0</code>, others <code>-1</code>, so the widget is one Tab stop; ←/→ move and wrap, Home/End jump, Tab goes on to the panel. Automatic activation when panels are instant, manual (Enter/Space) when they load slowly. React: one <code>selected</code> index, a refs array for <code>focus()</code>, <code>useId</code> for ids. If each tab is a page, use <code>&lt;nav&gt;</code> + <code>aria-current</code> instead.</p>
+</details>
+<p class="meta"><span>From <a href="../lessons/0010-tabs-roving-tabindex.html">Lesson 10</a></span></p>
+</section>
+
+<section>
+<h2>“A toast appears after ‘Add to cart’. How does a screen reader user know?”</h2>
+<p><strong>Hit five points:</strong> focus doesn't move · 4.1.3 · role="status" · render the region first · polite vs alert.</p>
+<details class="reveal">
+<summary>Show answer</summary>
+<p>Focus stays on the button, so the toast is silent unless it's a live region (<a href="https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html">4.1.3 Status Messages</a>, AA). Render an empty <code>role="status"</code> (polite) at load and write the text into it. A region inserted together with its text is often missed, so in React always render <code>&lt;p role="status"&gt;{msg}&lt;/p&gt;</code>, never <code>{msg &amp;&amp; …}</code>. <code>role="alert"</code> only for errors needing action now (<a href="https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Guides/Live_regions">MDN</a>). SPA route changes: update <code>document.title</code>, then focus the new h1 or announce it (Next.js has a route announcer).</p>
+</details>
+<p class="meta"><span>From <a href="../lessons/0011-live-regions.html">Lesson 11</a></span></p>
+</section>
+
+<section>
+<h2>“What visual accessibility checks do you run on a new design?”</h2>
+<p><strong>Hit five points:</strong> 4.5 and 3 · non-text 3:1 · colour alone · zoom/reflow · 24px targets.</p>
+<details class="reveal">
+<summary>Show answer</summary>
+<p>Text contrast 4.5:1, or 3:1 for large text (<a href="https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html">1.4.3</a>). Input borders, icons and focus rings 3:1 (<a href="https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html">1.4.11</a>). Nothing conveyed by colour alone: underline links in text, errors get an icon and text (<a href="https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html">1.4.1</a>). Works at 200% zoom and reflows at 320px (1280px at 400%), and survives text spacing (1.4.4, <a href="https://www.w3.org/WAI/WCAG22/Understanding/reflow.html">1.4.10</a>, 1.4.12). Targets at least 24×24 or well spaced (<a href="https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html">2.5.8</a>, new in 2.2). Bonus: a <code>prefers-reduced-motion</code> variant.</p>
+</details>
+<p class="meta"><span>From <a href="../lessons/0012-color-contrast-visual.html">Lesson 12</a></span></p>
+</section>
+
+<section>
+<h2>“How do you test for accessibility?”</h2>
+<p><strong>Hit five points:</strong> automation isn't enough (with a number) · linter · getByRole · manual keyboard + screen reader · real users.</p>
+<details class="reveal">
+<summary>Show answer</summary>
+<p>In layers, because no tool catches everything: in <a href="https://alphagov.github.io/accessibility-tool-audit/">GDS's audit</a> of 13 tools against 142 known barriers, the best found about 40%. Lint with eslint-plugin-jsx-a11y. Component tests with Testing Library's <code>getByRole</code>, which finds elements by role and accessible name like AT does, plus jest-axe on the rendered output. axe or Lighthouse scans in CI. A manual pass: keyboard only, zoom to 400%, a VoiceOver run. An audit and user testing for big releases, because judgment calls (is the alt text right? is the focus order logical?) need a human.</p>
+</details>
+<p class="meta"><span>From <a href="../lessons/0013-testing-workflow.html">Lesson 13</a></span></p>
+</section>
+
+<section>
+<h2>“Why should our team care about accessibility, and what standard would you target?”</h2>
+<p><strong>Hit five points:</strong> people (with a number) · a law · WCAG 2.2 AA · build it in early · how you'd test.</p>
+<details class="reveal">
+<summary>Show answer</summary>
+<p>About 1 in 6 people live with a significant disability (<a href="https://www.who.int/news-room/fact-sheets/detail/disability-and-health">WHO</a>), and many more use keyboards, zoom or a glary screen. The <a href="https://www.consilium.europa.eu/en/policies/accessibility-goods-services/">European Accessibility Act</a> has applied since 28 June 2025 to e-commerce, banking and more; the US ADA Title II rule points to WCAG 2.1 AA. Target <strong>WCAG 2.2 AA</strong>: it covers 2.1 AA and is what W3C recommends. It's cheapest early: semantic HTML, accessible design-system components, lint rules and role-based tests, then a manual keyboard and screen reader pass.</p>
+</details>
+<p class="meta"><span>From <a href="../lessons/0014-mock-interview.html">Lesson 14</a></span></p>
+</section>
+
+</main>
+</body>
+</html>
